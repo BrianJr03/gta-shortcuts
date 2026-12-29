@@ -9,6 +9,7 @@
 #include "ol_loader/body.hpp"
 #include "ol_loader/inject.hpp"
 #include "ol_loader/list.hpp"
+#include "ol_loader/saved.hpp"
 #include "ol_loader/slots.hpp"
 
 #include <algorithm>
@@ -550,6 +551,99 @@ void theLiveList() {
     CHECK(count(live("Bodies = R1\n  only with = /data/body-sliders/menu-on", true), "Bodies") == 1);
     CHECK(live("Bodies = R1\n  only with = /data/body-sliders/menu-on", true).count == 1);
     CHECK(live("# /data/body-sliders/menu-on", true).count == 0); /* left out on purpose */
+}
+
+/* What the mods have in their own files. */
+void theSavedButtons() {
+    std::map<std::string, std::string> files;
+    const auto noteOf = [&](const char *list) {
+        Note note = readList(list, [](auto) { return true; });
+        applySaved(note, readSaved([&](const char *path) {
+            const auto file = files.find(path);
+            return file == files.end() ? std::nullopt : std::optional(file->second);
+        }));
+        return note;
+    };
+    const auto buttons = [&](std::string_view name) {
+        const Note note = noteOf(defaultList);
+        for (const NoteRow &row : note.rows) {
+            if (name == row.name) {
+                return std::string(row.buttons);
+            }
+        }
+        return std::string("not there");
+    };
+    const Note plainNote = everything();
+    const Note none = noteOf(defaultList);
+    CHECK(std::memcmp(plainNote.rows, none.rows, sizeof none.rows) == 0); /* without files the list counts */
+    CHECK(none.openers == buttons::r3);
+
+    std::string &replay = files["/data/replay-menu/settings.ini"];
+    replay = "open_left=4\nopen_right=3\nsearch_r3=1\nown_open_buttons=1\n";
+    CHECK(buttons("GTA Replay") == "L1 + Square");
+    CHECK(noteOf(defaultList).openers == buttons::square);
+    CHECK(std::string_view(noteOf("Mission Replay = L1 + R3").rows[0].buttons) == "L1 + Square");
+    CHECK(std::string_view(noteOf("My replay = L1 + R3").rows[0].buttons) == "L1 + R3");
+    CHECK(noteOf("hold = L2\nGTA Replay = L1").openers == 0);
+    replay = "# a remark\r\n open_left = 0 \r\nopen_right=4\r\nown_open_buttons=1";
+    CHECK(buttons("GTA Replay") == "D-pad right + Triangle" && noteOf(defaultList).openers == 0);
+    for (const char *bad : {"", "open_left=4", "open_left=4\nopen_right=5\nown_open_buttons=1", "open_left=-1\nopen_right=1\nown_open_buttons=1",
+                            "open_left=4x\nopen_right=1\nown_open_buttons=1", "open_left=0\nopen_right=0\nown_open_buttons=0"}) {
+        replay = bad;
+        CHECK(buttons("GTA Replay") == "L1 + R3");
+    }
+    files["/data/openleonida/settings.ini"] = "open_left=6\nopen_right=1\n";
+    CHECK(buttons("OpenLeonidaMenu") == "L3 + R1" && buttons("GTA Replay") == "L1 + R3");
+
+    std::string &kerosene = files["/data/viceport/saves/mods+kerosene+settings.ini"];
+    for (const auto &[value, shown] : std::map<std::string, std::string>{{"auto", "R1 + D-pad left"}, {"LB+Down", "L1 + D-pad down"},
+             {"RS", "R3"}, {"rb+view", "R1 + Share"}, {"What+Down", "R1 + D-pad left"}}) {
+        kerosene = "# menu_pad: two buttons\nmenu_key=F4\nmenu_pad=" + value + "\nclean_pad=none\n";
+        CHECK(buttons("Kerosene") == shown);
+    }
+
+    std::string &emotes = files["/data/viceport/saves/scripts+.data+vi_emotes.json"];
+    emotes = R"({"settings":{"music":true,"pad_button":"RS","pad_page_mode":"BUMPERS","version":11}})";
+    CHECK(buttons("VI Emotes") == "Hold R3");
+    emotes = R"({"settings":{"pad_button")";
+    CHECK(buttons("VI Emotes") == "Hold D-pad left");
+
+    std::string &powers = files["/data/viceport/saves/scripts+.data+superman.json"];
+    powers = R"({"a":1,"pad_binds":{"down":9,"heat":0,"dive":19,"menu":27,"grab":304},"z":{"fly":5}})";
+    CHECK(buttons("SuperGTA") == "L1 + D-pad up" && buttons("Up / down") == "R2 / L3" && buttons("Heat vision") == "none");
+    CHECK(buttons("Launch") == "Hold L1 + L2" && buttons("Grab / let go") == "L1 + Touchpad");
+    CHECK(buttons("Take off / land") == "R1 + L1" && buttons("Punch / throw") == "R1 + Square");
+    CHECK((noteOf(defaultList).openers & buttons::padUp) != 0);
+    for (const char *usual : {R"({"pad_binds":{}})", R"({"pad_binds":[]})", R"({"pad_binds":{"menu":43)", R"({"pad_binds":{"menu":9999}})", ""}) {
+        powers = usual;
+        CHECK(buttons("SuperGTA") == "R1 + D-pad up" && buttons("Launch") == "Hold R1 + Cross");
+    }
+}
+
+/* The note goes away for a menu that opens with L1 and another button. */
+void theOpenersOfMenus() {
+    MadeUpGame game;
+    Movie hud(hudPath);
+    Note note = readList("GTA Replay = L1 + Square\nA = R1 + L3\n  b = L1 + R1", [](auto) { return true; });
+    applySaved(note, {});
+    CHECK(note.openers == buttons::square);
+    CHECK(game.load(note));
+    game.frames(hud, settle, 0);
+    game.frames(hud, longEnough, buttons::l1);
+    CHECK(isShown() && shows("L1 + Square"));
+    game.frame(hud, buttons::l1 | buttons::r1);
+    CHECK(isShown());
+    game.frame(hud, buttons::l1 | buttons::square);
+    CHECK(!isShown());
+    game.frames(hud, longEnough, buttons::l1);
+    CHECK(!isShown());
+    game.frame(hud, 0);
+    game.frames(hud, 3, buttons::square);
+    game.frames(hud, longEnough, buttons::l1 | buttons::square);
+    CHECK(!isShown());
+    game.frame(hud, 0);
+    game.frames(hud, longEnough, buttons::l1);
+    CHECK(isShown());
 }
 
 void theListOfBefore() {
@@ -1251,6 +1345,8 @@ int main() {
     theList();
     theListOfBefore();
     theLiveList();
+    theSavedButtons();
+    theOpenersOfMenus();
     whatIsOnTheConsole();
     whenItShows("01.003.001", false, Way::Kstuff);
     whenItShows("01.003.001", false, Way::Stub);

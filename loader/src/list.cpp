@@ -13,6 +13,12 @@
 
 namespace ol::loader {
 
+std::string lower(std::string_view text) {
+    std::string out(text);
+    std::ranges::transform(out, out.begin(), [](unsigned char letter) { return std::tolower(letter); });
+    return out;
+}
+
 namespace {
 
 constexpr std::string_view blanks = " \t\r";
@@ -21,12 +27,6 @@ std::string_view trimmed(std::string_view text) {
     const size_t start = text.find_first_not_of(blanks);
     return start == std::string_view::npos ? std::string_view()
                                            : text.substr(start, text.find_last_not_of(blanks) - start + 1);
-}
-
-std::string lower(std::string_view text) {
-    std::string out(text);
-    std::ranges::transform(out, out.begin(), [](unsigned char letter) { return std::tolower(letter); });
-    return out;
 }
 
 /* Calls `take` with every part between two separators, without the blanks around it. */
@@ -60,7 +60,8 @@ uint32_t buttonOf(std::string name) {
     return found == std::end(all) ? 0 : found->bit;
 }
 
-/* All of them have to be known. */
+} // namespace
+
 uint32_t buttonsOf(std::string_view text) {
     uint32_t bits = 0;
     bool isGood = true;
@@ -71,6 +72,8 @@ uint32_t buttonsOf(std::string_view text) {
     });
     return isGood ? bits : 0;
 }
+
+namespace {
 
 std::optional<int32_t> numberOf(std::string_view text, int32_t least, int32_t most) {
     const std::string digits(text);

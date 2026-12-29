@@ -18,6 +18,7 @@
 #include "ol_loader/list.hpp"
 #include "ol_loader/log.hpp"
 #include "ol_loader/remote.hpp"
+#include "ol_loader/saved.hpp"
 #include "ol_loader/wait.hpp"
 #include "ol_version.hpp"
 
@@ -48,9 +49,17 @@ std::string loadText() {
     return defaultList;
 }
 
-Note loadNote(const std::string &text, bool isBodyMenuOn) {
-    const Note note = liveList(text, isBodyMenuOn, [](std::string_view what) { return isOnConsole(what, files::mods); });
+SavedButtons loadSaved() {
+    return readSaved([](const char *path) { return readFile(path); });
+}
+
+Note loadNote(const std::string &text, bool isBodyMenuOn, const SavedButtons &saved) {
+    Note note = liveList(text, isBodyMenuOn, [](std::string_view what) { return isOnConsole(what, files::mods); });
+    applySaved(note, saved);
     log("list: ", note.count, " lines on the note");
+    if (!saved.replay.empty()) {
+        log("list: GTA Replay is set to ", saved.replay);
+    }
     return note;
 }
 
@@ -101,7 +110,7 @@ std::optional<LoadedCore> inject(Game &game, const Note &note, const Slots &sett
 
 /* Until the game closes: saves what the core logs, gives it the list again when that changed, and does what the body menu
  * asks for. */
-void stayWith(const Game &game, const LoadedCore &core, std::string text) {
+void stayWith(const Game &game, const LoadedCore &core, std::string text, SavedButtons saved) {
     using namespace std::chrono_literals;
     using Clock = std::chrono::steady_clock;
     using Line = std::array<char, SharedBlock::logLineSize>;
@@ -138,11 +147,15 @@ void stayWith(const Game &game, const LoadedCore &core, std::string text) {
             log("hooks: ", core.block->renderSeen ? "drawing ok" : "no drawing", ", ",
                 core.block->padSeen ? "controller ok" : "no controller");
         }
-        std::string next = second % secondsBetweenLooks == 0 ? loadText() : text;
-        if (next != text || body.isOn() != hadBody) { /* GTA Sliders is on the list only while its menu is on */
+        const bool isTimeToLook = second % secondsBetweenLooks == 0;
+        std::string next = isTimeToLook ? loadText() : text;
+        SavedButtons nextSaved = isTimeToLook ? loadSaved() : saved;
+        /* GTA Sliders is on the list only while its menu is on. */
+        if (next != text || !(nextSaved == saved) || body.isOn() != hadBody) {
             text = std::move(next);
+            saved = std::move(nextSaved);
             hadBody = body.isOn();
-            core.block->setNote(loadNote(text, hadBody));
+            core.block->setNote(loadNote(text, hadBody, saved));
         }
     }
     log("the game closed");
@@ -169,10 +182,11 @@ int main() {
                 break;
             }
             const std::string text = loadText();
-            const Note note = loadNote(text, false); /* stayWith asks GTA Sliders */
+            const SavedButtons saved = loadSaved();
+            const Note note = loadNote(text, false, saved); /* stayWith asks GTA Sliders */
             if (const std::optional<LoadedCore> core = inject(game, note, *settled)) {
                 notify("Ready. Hold L1 to see your mods' buttons.");
-                stayWith(game, *core, text);
+                stayWith(game, *core, text, saved);
                 break;
             }
             if (game.process.isGone()) {

@@ -39,8 +39,24 @@ after you save, also while the game runs.
 
 `only with` shows a mod only when it is there: the start of a file or folder name in VIModLoader's `/data/GTAVI-MODS`, or a
 whole path. The list already knows Kerosene, SuperGTA, VI Emotes, Homestead, Leonida, GTA Replay (Mission Replay), Malice and
-OpenLeonidaMenu, with the buttons they come with. If you changed yours, change them there too. At the top of the file you can
+OpenLeonidaMenu, with the buttons they come with. At the top of the file you can
 set which buttons show the note, how high it stands, and its size.
+
+### Buttons you changed in a mod
+
+New in 1.4, not yet confirmed on a PS5. When you pick other buttons in one of these mods, the note shows them by itself a few
+seconds after the mod has saved them:
+
+| On the list | What it reads |
+|---|---|
+| GTA Replay (or Mission Replay), OpenLeonidaMenu | the buttons that open the menu |
+| Kerosene | the buttons that open the menu |
+| SuperGTA | the menu and the seven actions on the list |
+| VI Emotes | the button of the wheel |
+
+They count above what your list says, as long as the row has its name from the first list. Your file isn't changed. Give a row
+another name to keep your own text. Leonida and Malice have fixed buttons, and Homestead's are not read: change that one in the
+list if you use others. If a mod's menu opens with L1 and another button, the note goes away when you press that one.
 
 ## The menu of [GTA Sliders](https://github.com/BrianJr03/gta-sliders)
 
@@ -76,6 +92,8 @@ that doesn't work, kstuff does it.
 
 ## Versions
 
+- **1.4.0**: shows the buttons you set in GTA Replay, Kerosene, SuperGTA, VI Emotes and OpenLeonidaMenu. Not yet confirmed on a
+  PS5.
 - **1.3.0**: your own presets of GTA Sliders 6 in its menu. Confirmed on a PS5.
 - **1.2.2**: the note follows GTA Sliders live. Before, the entry stayed when GTA Sliders was stopped.
 - **1.2.1**: Body Sliders is now called GTA Sliders.

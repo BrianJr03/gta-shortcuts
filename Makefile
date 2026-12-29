@@ -52,7 +52,7 @@ $(B)/gen/core_image.hpp: $(B)/core.elf tools/embed_core.py
 test: $(B)/tests
 	$(B)/tests
 
-$(B)/tests: tests/test.cpp tests/fake_console.cpp $(addprefix loader/src/,list.cpp body.cpp stub.cpp hooks.cpp verify.cpp game.cpp builds.cpp tables.cpp \
+$(B)/tests: tests/test.cpp tests/fake_console.cpp $(addprefix loader/src/,list.cpp saved.cpp body.cpp stub.cpp hooks.cpp verify.cpp game.cpp builds.cpp tables.cpp \
             map.cpp shared_memory.cpp relocations.cpp) core/src/text.cpp core/src/shared.cpp $(HEADERS) $(GEN) $(B)/gen/default_list.hpp $(B)/gen/core_image.hpp
 	$(CXX_CORE) -std=c++20 -O1 -g -fsanitize=undefined -fno-sanitize=function -fsanitize-trap=all $(WARN) $(INC) \
 	    -Iloader/include -Itests -o $@ $(filter %.cpp,$^) -lrt

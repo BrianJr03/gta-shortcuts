@@ -17,6 +17,7 @@ struct Note {
     static constexpr int32_t mostRows = 40;
 
     uint32_t hold;  /* the buttons that show it, all of them together */
+    uint32_t openers; /* each of these opens a mod's menu together with the ones above, and the note goes away for it */
     int32_t middle; /* where its middle is, in percent of the screen from the top */
     int32_t size;   /* in percent */
     int32_t count;

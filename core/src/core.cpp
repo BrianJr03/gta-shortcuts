@@ -94,7 +94,7 @@ void renderFrame(const void *holder) {
     updatePlay();
     updateBodyMenu(heldButtons.load(), isInPlay() && !isPaused(), now);
     renderBodyMenu(now);
-    const bool isWanted = !isBodyMenuOpen() && hold.update(heldButtons.load(), note.hold, now);
+    const bool isWanted = !isBodyMenuOpen() && hold.update(heldButtons.load(), note.hold, note.openers, now);
     const bool isShown = isWanted && isInPlay() && !isPaused();
     if (isShown && !wasShown && timesLogged < 3) {
         timesLogged++;

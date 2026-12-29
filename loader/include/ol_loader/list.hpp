@@ -8,6 +8,11 @@
 
 namespace ol::loader {
 
+std::string lower(std::string_view text);
+
+/* The buttons of a text such as "L1 + Square", or 0 when one of them isn't known. */
+uint32_t buttonsOf(std::string_view text);
+
 /* Whether what stands after "only with" is on the console. */
 using IsThere = std::function<bool(std::string_view what)>;
 
