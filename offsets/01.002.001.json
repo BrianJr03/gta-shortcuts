@@ -1,0 +1,94 @@
+{
+  "title_ids": [
+    "PPSA01547",
+    "PPSA38500"
+  ],
+  "image_base": "0x400000",
+  "natives": {
+    "player_handle": {
+      "uid": "0x6471f11ff69d8a77",
+      "address": "0x707c1d0",
+      "note": "handle of the local player; also the per-frame hook and the version check"
+    }
+  },
+  "addresses": {
+    "code_end": {
+      "address": "0x93692dc",
+      "note": "zeros from here to the end of the page"
+    },
+    "frame_hook": {
+      "address": "0x707c1fb",
+      "note": "call to lock_acquire inside player_handle"
+    },
+    "pad_slot": {
+      "address": "0xa7ea780",
+      "note": "import slot of scePadReadState"
+    },
+    "pad_stub": {
+      "address": "0x9367390",
+      "note": "jump through pad_slot"
+    },
+    "acquire_slot": {
+      "address": "0xa6caff0",
+      "note": "render context vtable, Acquire"
+    },
+    "acquire_routine": "0x1b53b30",
+    "script_slot": {
+      "address": "0xa7b0aa0",
+      "note": "vtable of a script, runs it for one frame; only looked at, as other mods use it"
+    },
+    "frame_index": {
+      "address": "0xeab6fe8",
+      "note": "0 or 1, changes once per frame"
+    },
+    "player_ped": {
+      "address": "0xe0dbcb0",
+      "note": "pointer to the local player"
+    },
+    "loading": {
+      "address": "0xb3ad5f0",
+      "note": "non-zero behind the loading screen"
+    },
+    "focus": {
+      "address": "0xdc20370",
+      "note": "non-zero while the world loads elsewhere"
+    },
+    "warp": {
+      "address": "0xc71eea0",
+      "note": "non-zero while the player is moved"
+    },
+    "movie_list": {
+      "address": "0xeb6f4d0",
+      "note": "pointer to the list of GFx movies"
+    },
+    "gfx_invoke": "0x214f9b0",
+    "gfx_set_member": "0x214c170",
+    "gfx_get_member": "0x91df110",
+    "gfx_get_member_obj": "0x2149810",
+    "gfx_invoke_member": "0x21516d0",
+    "gfx_release": {
+      "address": "0x21513d0",
+      "note": "gives back a value the engine counts the uses of"
+    },
+    "time_flags": {
+      "address": "0xb1b71ac",
+      "note": "byte 0: 4 while a wheel slows the time; byte 1: not 0 while the game is paused"
+    }
+  },
+  "values": {
+    "hud_asset": {
+      "value": 824569,
+      "note": "number in the asset path of the story HUD"
+    },
+    "holder_movie": "0xc0",
+    "movie_context": "0x18",
+    "movie_def": "0x48",
+    "movie_stage": "0x58",
+    "def_path": "0x68",
+    "stage_root": "0xd8",
+    "root_children": "0xe0",
+    "movie_list_count": "0x1c",
+    "movie_list_entries": "0x20",
+    "entry_holder": "0x1348"
+  }
+}

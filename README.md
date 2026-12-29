@@ -1,0 +1,80 @@
+# GTA Shortcuts
+
+A note with the buttons of all your GTA VI mods. **Hold L1**, and while the weapon wheel is open it stands on the left of the
+screen, between the bars at the top and the ones at the bottom.
+
+One ELF for a jailbroken PS5. It needs no other mod, no menu and no computer. GTA VI 01.002.001 and 01.003.001.
+
+Tested on a PS5 with GTA VI 01.003.001 (PPSA38500, firmware 14.42), together with Leonida Enhanced, VIModLoader, GTA Replay and
+Malice Menu. Not yet tested by itself, on 01.002.001 or on other firmware. Make a manual save before you try it.
+
+![The note, drawn on a computer](preview.png)
+
+## Use
+
+1. Send `gta-shortcuts.elf` with your payload manager, before or after you start the game and your other mods. It waits.
+2. Load your save and play. When it says "Ready", hold L1.
+
+"Ready" comes once no other mod has changed the game for 20 seconds, or 45 when Malice Menu is on your console. So it goes in
+last, whatever the order you start things in.
+
+It stays until the PS5 restarts, also when you close the game and open it again. To start it by itself, add it to your payload
+manager's autoload. It is made to work beside other mods and menus: what they put in the game is still called.
+
+A game that hides its code (firmware 14.40 and later, official copies) needs kstuff.
+
+## Your own list
+
+The first start makes `/data/mod-shortcuts/shortcuts.txt`. Edit it on the PS5 or over FTP. The note follows a few seconds
+after you save, also while the game runs.
+
+    Kerosene = R1 + D-pad left
+      only with = kerosene
+
+    My mod = L3 + Triangle
+      Fly = R1 + Cross
+
+`only with` shows a mod only when it is there: the start of a file or folder name in VIModLoader's `/data/GTAVI-MODS`, or a
+whole path. The list already knows Kerosene, SuperGTA, VI Emotes, Homestead, Leonida, GTA Replay (Mission Replay), Malice and
+OpenLeonidaMenu, with the buttons they come with. If you changed yours, change them there too. At the top of the file you can
+set which buttons show the note, how high it stands, and its size.
+
+## When it doesn't show
+
+`/data/mod-shortcuts/loader.log` says what happened. If a tap on L1 comes with R1, R3 or D-pad left already held, the note
+stays away on purpose: those belong to other shortcuts.
+
+If another mod goes in after it, the note stays away until that one has been in for as long as above, and then comes back.
+That works once each time you open the game.
+
+## How it works
+
+It changes two addresses in the game's data, for drawing and the controller, and calls what was there before. It leaves the
+one for scripts alone, as other mods want to know who is there. It only reads the buttons and draws, and never while another
+mod draws. It calls no script functions, and doesn't touch your saves. Its code is in memory that the console counts as the
+payload's, not the game's.
+
+If the game's code can be read, one call in it is changed for a moment to get in, as OpenLeonidaMenu does. Otherwise, or when
+that doesn't work, kstuff does it.
+
+## Versions
+
+- **1.1.1**: the new name. It was called Mod Shortcuts, and its folder on the PS5 still is, so that your list stays.
+  A first list that you never changed gets the new names.
+- **1.1.0**: made to be safe beside other mods. 1.0.0 had a place in the scripts, which makes Malice Menu and Mission Replay
+  refuse to go in, and it could go in while another mod was still busy. Don't use 1.0.0 beside them.
+- **1.0.0**: the first one.
+
+## Build
+
+clang 18, lld, Python 3 and [ps5-payload-sdk](https://github.com/ps5-payload-dev/sdk) 0.50 with the `crt` folder from its
+commit `ca939c8` (needed for firmware 14.23 and later).
+
+    make PS5_PAYLOAD_SDK=/opt/ps5-payload-sdk
+    make test
+
+## Credits
+
+Most of the loader, the addresses and the drawing code are from
+[OpenLeonidaMenu](https://github.com/jamesst20/OpenLeonidaMenu) by James St-Pierre
+([MIT](LICENSE-OpenLeonidaMenu)). The rest is [GPL-3.0 or later](LICENSE). Not connected to Rockstar Games or Sony.
