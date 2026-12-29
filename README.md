@@ -76,7 +76,7 @@ that doesn't work, kstuff does it.
 
 ## Versions
 
-- **1.3.0**: your own presets of GTA Sliders 6 in its menu. Not yet confirmed on a PS5.
+- **1.3.0**: your own presets of GTA Sliders 6 in its menu. Confirmed on a PS5.
 - **1.2.2**: the note follows GTA Sliders live. Before, the entry stayed when GTA Sliders was stopped.
 - **1.2.1**: Body Sliders is now called GTA Sliders.
 - **1.2.0**: the menu of GTA Sliders. A first list that you never changed gets a line for it.
