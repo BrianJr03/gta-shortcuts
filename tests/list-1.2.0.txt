@@ -1,0 +1,52 @@
+# GTA Shortcuts: what the note says while you hold L1 in GTA VI.
+# Change this file as you like. The note follows a few seconds after you save it, also while the game runs.
+#
+#   Name = Buttons               a mod
+#     What it does = Buttons     something of that mod (start the line with spaces)
+#     only with = kerosene.asi   shows the mod only when it is there: the start of a file or folder name in
+#                                /data/GTAVI-MODS, or a whole path such as /data/malice. A comma between two means either.
+#
+# Put # in front of a line to leave it out. Delete this file to get the first list back.
+
+hold = L1        # the buttons that show the note, such as L1 or L1 + Square
+middle = 47      # where its middle is, in percent of the screen from the top
+size = 100       # in percent; a long list gets smaller by itself
+
+Kerosene = R1 + D-pad left
+  only with = kerosene
+
+SuperGTA = R1 + D-pad up
+  only with = superman_, supergta
+  Take off / land = R1 + L1
+  Up / down = R2 / L2
+  Faster = R1 + L3
+  Launch = Hold R1 + Cross
+  Punch / throw = R1 + Square
+  Grab / let go = R1 + Triangle
+  Heat vision = Hold R1 + R2
+
+VI Emotes = Hold D-pad left
+  only with = vi-emotes
+
+Homestead = Hold touchpad + Options
+  only with = homestead
+
+# Its menu has to be switched on, on the web page of Body Sliders.
+Body Sliders = R1 + D-pad down
+  only with = /data/body-sliders/menu-on
+
+# These three only work when you switched them on in Leonida's settings.
+Leonida
+  only with = /data/leonida-ee
+  First person = R3 + D-pad right
+  Freecam = R3 + D-pad left
+  No clothing = R3 + D-pad up
+
+GTA Replay = L1 + R3
+  only with = /data/mission-replay
+
+Malice = L3 + Square
+  only with = /data/malice
+
+OpenLeonidaMenu = R3 + D-pad right
+  only with = /data/openleonida

@@ -6,6 +6,7 @@
 #include "core/buttons.hpp"
 #include "core/host.hpp"
 #include "ol/gfx.hpp"
+#include "ol_loader/body.hpp"
 #include "ol_loader/inject.hpp"
 #include "ol_loader/list.hpp"
 #include "ol_loader/slots.hpp"
@@ -305,7 +306,10 @@ class MadeUpGame {
         Sample sample;
         const int result = reinterpret_cast<int (*)(int, Sample *)>(slot(addresses::padSlot))(7, &sample);
         CHECK(result == padResult);
-        CHECK(sample.buttons == held && sample.rest[0] == 0x80 && sample.rest[3] == 0x80);
+        seen = sample.buttons;
+        triggers = sample.rest[4]; /* after the four bytes of the sticks */
+        CHECK(sample.rest[0] == 0x80 && sample.rest[3] == 0x80 && sample.rest[6] == 0x80 && sample.rest[5] == triggers);
+        CHECK(isMenuTest || (seen == held && triggers == 0x80));
         *reinterpret_cast<uint32_t *>(this->game.address(addresses::timeFlags)) = isPaused ? 0x0108 : (held & buttons::l1) != 0 ? 0x04 : 0;
         clearsNow = 0;
         if (!isPaused) {
@@ -324,6 +328,9 @@ class MadeUpGame {
 
     Game game;
     std::optional<LoadedCore> core;
+    mutable uint32_t seen = 0; /* the buttons that got through to the game */
+    mutable uint8_t triggers = 0;
+    bool isMenuTest = false;
 
   private:
     void routine(AddressId id, void *function) const {
@@ -412,6 +419,76 @@ Note everything() {
     return readList(defaultList, [](std::string_view) { return true; });
 }
 
+/* The menu of GTA Sliders: the panel in the movie's root that is not the note. */
+const Thing *menuPanel() {
+    const auto root = things.find(1);
+    if (root == things.end()) {
+        return nullptr;
+    }
+    for (const uint64_t child : root->second.children) {
+        const Thing &thing = things.at(child);
+        for (const uint64_t part : thing.children) {
+            if (thing.isVisible && things.at(part).html.find("GTA SHORTCUTS") != std::string::npos) {
+                return nullptr; /* both at once: never */
+            }
+        }
+        if (thing.isVisible) {
+            return &thing;
+        }
+    }
+    return nullptr;
+}
+std::vector<std::string> menuTexts() {
+    std::vector<std::string> out;
+    if (const Thing *menu = menuPanel()) {
+        for (const uint64_t child : menu->children) {
+            const Thing &thing = things.at(child);
+            if (thing.kind == "flash.text.TextField" && thing.isVisible) {
+                out.push_back(plain(thing.html));
+            }
+        }
+    }
+    return out;
+}
+/* What stands behind a name, or "?" when that is not shown. */
+std::string valueOf(const std::string &name) {
+    const std::vector<std::string> all = menuTexts();
+    const auto found = std::find(all.begin(), all.end(), name);
+    return found == all.end() ? "?" : found + 1 == all.end() ? "" : *(found + 1);
+}
+bool menuFits() {
+    const Thing *menu = menuPanel();
+    std::vector<double> box;
+    bool isGood = menu != nullptr;
+    for (const uint64_t child : menu ? menu->children : std::vector<uint64_t>()) {
+        const Thing &thing = things.at(child);
+        for (const std::vector<double> &round : thing.rounds) {
+            box = box.empty() ? round : box;
+            isGood = isGood && round[2] >= 0 && round[0] >= box[0] - 1 && round[1] >= box[1] && round[0] + round[2] <= box[0] + box[2] + 1 &&
+                     round[1] + round[3] <= box[1] + box[3];
+        }
+        if (thing.kind == "flash.text.TextField" && thing.isVisible) {
+            isGood = isGood && !box.empty() && widthOf(thing.html) <= thing.numbers.at("width") && thing.numbers.at("x") >= box[0] &&
+                     thing.numbers.at("y") + (sizeOf(thing.html) * 1.4) <= box[1] + box[3];
+        }
+    }
+    return isGood && box[0] >= 0 && box[1] >= 0 && box[0] + box[2] <= 3840 && box[1] + box[3] <= 2160;
+}
+void dumpMenu(const char *path) {
+    std::ofstream out(path);
+    for (const uint64_t child : menuPanel()->children) {
+        const Thing &thing = things.at(child);
+        for (const std::vector<double> &box : thing.rounds) {
+            out << "box " << box[0] << ' ' << box[1] << ' ' << box[2] << ' ' << box[3] << '\n';
+        }
+        if (thing.kind == "flash.text.TextField" && thing.isVisible) {
+            out << "text " << thing.numbers.at("x") << ' ' << thing.numbers.at("y") << ' ' << thing.numbers.at("width") << ' '
+                << sizeOf(thing.html) << ' ' << thing.html.substr(thing.html.find("color=") + 8, 6) << ' '
+                << (thing.html.find("right") != std::string::npos) << ' ' << plain(thing.html) << '\n';
+        }
+    }
+}
+
 constexpr int settle = 100; /* frames until the HUD and the player count as there */
 constexpr int longEnough = 20;
 
@@ -427,7 +504,7 @@ void theList() {
     CHECK(asked.contains("kerosene") && asked.contains("superman_") && asked.contains("/data/malice"));
 
     const Note all = everything();
-    CHECK(all.count == 18);
+    CHECK(all.count == 19);
     CHECK(std::string_view(all.rows[0].name) == "Kerosene" && std::string_view(all.rows[0].buttons) == "R1 + D-pad left");
     CHECK(!all.rows[1].below && all.rows[2].below && std::string_view(all.rows[2].name) == "Take off / land");
 
@@ -454,6 +531,10 @@ void theList() {
 void theListOfBefore() {
     std::ifstream file("tests/list-1.1.0.txt", std::ios::binary);
     std::string old((std::istreambuf_iterator<char>(file)), {});
+    std::ifstream file2("tests/list-1.1.1.txt", std::ios::binary);
+    CHECK(isOldDefault(std::string((std::istreambuf_iterator<char>(file2)), {})));
+    std::ifstream file3("tests/list-1.2.0.txt", std::ios::binary);
+    CHECK(isOldDefault(std::string((std::istreambuf_iterator<char>(file3)), {})));
     CHECK(isOldDefault(old) && !isOldDefault(defaultList) && !isOldDefault(""));
     old[old.find("L1 + R3")] = 'R';
     CHECK(!isOldDefault(old));
@@ -756,6 +837,290 @@ void whenAHookFails() {
     CHECK(game.slot(addresses::acquireSlot) == game.game.base + 0x1234);
 }
 
+std::string bodyText() {
+    std::ifstream file("tests/body-menu.txt", std::ios::binary);
+    return {std::istreambuf_iterator<char>(file), {}};
+}
+
+void whatBodySlidersSays() {
+    const std::string text = bodyText();
+    const std::optional<BodyState> state = readBody(text);
+    CHECK(state && state->isOn == 0 && state->groupCount == 6 && state->controlCount == 36 && state->presetCount == 26);
+    CHECK(std::string_view(state->controls[2].name) == "Breast Size" && state->controls[2].least == -100);
+    CHECK(std::string_view(state->presets[25].name) == "Heavyset" && state->presets[25].who == 1);
+    for (size_t cut = 0; cut + 1 < text.size(); cut += 13) {
+        CHECK(!readBody(std::string_view(text).substr(0, cut)));
+    }
+    std::srand(3);
+    for (int i = 0; i < 3000; i++) { /* no harm from anything else that answers on that port */
+        std::string noise = text;
+        for (int j = 0; j < 4; j++) {
+            noise[static_cast<size_t>(std::rand()) % noise.size()] = static_cast<char>("\t\n 9-z"[std::rand() % 7]);
+        }
+        if (const std::optional<BodyState> read = readBody(noise)) {
+            CHECK(read->groupCount <= 8 && read->controlCount <= 40 && read->presetCount <= 32 && read->playing >= -1 && read->playing <= 1);
+            for (int32_t k = 0; k < read->controlCount; k++) {
+                CHECK(read->controls[k].group >= 0 && read->controls[k].group < read->groupCount);
+            }
+        }
+    }
+    CHECK(pathOf(BodyAsk::Set, {1, 19, -40}) == "/set/1/19/-40" && pathOf(BodyAsk::Preset, {0, 3, 0}) == "/preset/0/3");
+    CHECK(pathOf(BodyAsk::Keep, {0, 0, 0}) == "/keep/off" && pathOf(BodyAsk::Reapply, {}) == "/reapply" && pathOf(BodyAsk::None, {}).empty());
+}
+
+/* Plays the game with the menu, with the loader's side in between: either the real one, or this one. */
+class MenuPlayer {
+  public:
+    explicit MenuPlayer(MadeUpGame &game) : game_(game), link_(*game.core->block) { game.isMenuTest = true; }
+
+    void frames(int count, uint32_t held, bool isPaused = false) {
+        for (int i = 0; i < count; i++) {
+            game_.frame(hud, held, isPaused);
+            if (isReal) {
+                link_.poll(now / 1000);
+            } else if (isAnswering) {
+                BodyRequest &request = game_.core->block->bodyRequest;
+                if (request.asked != request.answered) {
+                    asked.push_back(pathOf(request.what, {request.numbers[0], request.numbers[1], request.numbers[2]}));
+                    request.answered = request.asked;
+                }
+            }
+        }
+    }
+    void press(uint32_t button) {
+        frames(3, button);
+        frames(3, 0);
+    }
+    void open() {
+        frames(3, buttons::r1);
+        frames(3, buttons::r1 | buttons::padDown);
+        frames(6, 0);
+    }
+    /* Goes down to a row and stays there. */
+    bool select(int32_t row) {
+        for (int32_t i = 0; i < row; i++) {
+            press(buttons::padDown);
+        }
+        return true;
+    }
+
+    Movie hud{hudPath};
+    std::vector<std::string> asked;
+    bool isReal = false;
+    bool isAnswering = true;
+
+  private:
+    MadeUpGame &game_;
+    BodyLink link_;
+};
+
+BodyState bodyOn() {
+    BodyState state = *readBody(bodyText());
+    state.isOn = 1;
+    state.keeps = 1;
+    state.playing = 0;
+    copyText(state.text, "Playing as Lucia. Your sliders are not on the body now. Press Reapply now.");
+    return state;
+}
+
+void theBodyMenu() {
+    MadeUpGame game;
+    CHECK(game.load(everything()));
+    MenuPlayer player(game);
+    player.frames(settle, 0);
+    player.open(); /* GTA Sliders is not there */
+    CHECK(!menuPanel() && game.seen == 0);
+    player.frames(2, buttons::r1 | buttons::padDown);
+    CHECK(game.seen == (buttons::r1 | buttons::padDown) && game.triggers == 0x80);
+    player.frames(2, 0);
+
+    game.core->block->setBody(bodyOn());
+    player.frames(3, 0);
+    player.frames(3, buttons::padDown); /* the other way round is not it */
+    player.frames(3, buttons::r1 | buttons::padDown);
+    CHECK(!menuPanel());
+    player.frames(3, 0);
+    player.frames(3, buttons::r1);
+    CHECK(game.seen == buttons::r1);
+    player.frames(1, buttons::r1 | buttons::padDown);
+    CHECK((game.seen & buttons::padDown) == 0); /* the phone stays away, from the first moment */
+    player.frames(5, 0);
+    CHECK(menuPanel() && menuTexts().front() == "GTA SLIDERS" && menuFits());
+    CHECK(valueOf("Character") == "&lt;  Lucia  &gt;" && valueOf("Preset") == "&lt;  none  &gt;" && valueOf("Reapply by itself") == "On");
+    CHECK(valueOf("Hips and butt") == "&gt;");
+    if (std::getenv("MENU")) {
+        dumpMenu("build/menu-1.txt");
+    }
+
+    /* the game gets the sticks, L3, R3 and Options, and nothing else */
+    player.frames(1, buttons::l2 | buttons::cross | buttons::l3 | buttons::options);
+    CHECK(game.seen == (buttons::l3 | buttons::options) && game.triggers == 0);
+    player.frames(3, 0);
+    player.frames(longEnough, buttons::l1); /* no note over it */
+    CHECK(menuPanel() && !shows("Kerosene"));
+    player.frames(3, 0);
+    CHECK(player.asked.empty());
+
+    /* a slider */
+    player.select(4);
+    player.press(buttons::cross);
+    CHECK(menuTexts().front() == "Hips and butt" && valueOf("Butt Size") == "0%" && menuFits());
+    player.select(6);
+    player.press(buttons::padRight);
+    CHECK(valueOf("Butt Size") == "+5%" && player.asked.back() == "/set/0/19/5");
+    player.frames(60, buttons::r2); /* a second */
+    player.frames(3, 0);
+    CHECK(valueOf("Butt Size") == "+60%" || valueOf("Butt Size") == "+55%" || valueOf("Butt Size") == "+65%");
+    const std::string now60 = valueOf("Butt Size");
+    CHECK(player.asked.back() == "/set/0/19/" + now60.substr(1, now60.size() - 2));
+    CHECK(menuFits());
+    if (std::getenv("MENU")) {
+        dumpMenu("build/menu-2.txt");
+    }
+    player.frames(400, buttons::r2);
+    CHECK(valueOf("Butt Size") == "+150%");
+    player.frames(400, buttons::l2);
+    CHECK(valueOf("Butt Size") == "-50%" && menuFits()); /* no input for less */
+    player.frames(3, 0);
+    player.press(buttons::square);
+    CHECK(valueOf("Butt Size") == "0%" && player.asked.back() == "/set/0/19/0");
+
+    /* an old state doesn't move it back while a request is on its way */
+    player.isAnswering = false;
+    player.press(buttons::padRight);
+    game.core->block->setBody(bodyOn());
+    player.frames(20, 0);
+    CHECK(valueOf("Butt Size") == "+5%");
+    player.isAnswering = true;
+    player.frames(5, 0);
+    CHECK(valueOf("Butt Size") == "0%"); /* what the program says counts in the end */
+
+    /* back, presets */
+    player.press(buttons::circle);
+    CHECK(menuTexts().front() == "GTA SLIDERS");
+    for (int i = 0; i < 3; i++) {
+        player.press(buttons::padUp);
+    }
+    const size_t before = player.asked.size();
+    player.press(buttons::padRight);
+    CHECK(valueOf("Preset") == "&lt;  Curvy ?  &gt;" && player.asked.size() == before); /* not before Cross */
+    player.press(buttons::padRight);
+    player.press(buttons::cross);
+    CHECK(valueOf("Preset") == "&lt;  Bombshell  &gt;" && player.asked.back() == "/preset/0/1" && menuFits());
+    player.press(buttons::padLeft);
+    player.press(buttons::padLeft);
+    CHECK(valueOf("Preset") == "&lt;  Runway Model ?  &gt;"); /* only her own */
+    player.press(buttons::padUp);
+    player.press(buttons::padRight);
+    CHECK(valueOf("Character") == "&lt;  Jason  &gt;" && valueOf("Preset") == "&lt;  none  &gt;");
+    player.press(buttons::padDown);
+    player.press(buttons::padRight);
+    CHECK(valueOf("Preset") == "&lt;  Action Hero ?  &gt;");
+
+    /* the rest of the first page: Reapply now is row 8 */
+    player.select(7);
+    player.press(buttons::cross);
+    CHECK(player.asked.back() == "/reapply");
+    player.press(buttons::padDown);
+    player.press(buttons::cross);
+    CHECK(player.asked.back() == "/own");
+    player.press(buttons::padDown);
+    player.press(buttons::cross);
+    CHECK(player.asked.back() == "/keep/off" && valueOf("Reapply by itself") == "Off");
+    player.press(buttons::padDown);
+    player.press(buttons::cross);
+    CHECK(player.asked.back() == "/keep/off" && valueOf("Reset all sliders") == "Press Cross again");
+    player.press(buttons::cross);
+    CHECK(player.asked.back() == "/reset/1");
+
+    /* closing */
+    player.press(buttons::circle);
+    CHECK(!menuPanel());
+    player.open();
+    CHECK(menuPanel());
+    player.open(); /* the same buttons close it */
+    CHECK(!menuPanel());
+    player.open();
+    player.frames(3, buttons::cross, true); /* paused */
+    CHECK(!menuPanel());
+    player.frames(3, buttons::cross);
+    CHECK(game.seen == 0); /* still held from the menu */
+    player.frames(2, 0);
+    player.frames(2, buttons::cross);
+    CHECK(game.seen == buttons::cross);
+    player.frames(2, 0);
+    player.open();
+    BodyState off = bodyOn();
+    off.isOn = 0; /* the switch, or the program is gone */
+    game.core->block->setBody(off);
+    player.frames(3, 0);
+    CHECK(!menuPanel());
+
+    /* the HUD goes away while it is open: the buttons work again after a second */
+    game.core->block->setBody(bodyOn());
+    player.frames(3, 0);
+    player.open();
+    CHECK(menuPanel());
+    Movie map(mapPath);
+    game.frames(map, 30, buttons::cross);
+    CHECK(game.seen == 0);
+    game.frames(map, 40, buttons::cross);
+    game.frames(map, 3, 0);
+    game.frames(map, 3, buttons::cross);
+    CHECK(game.seen == buttons::cross);
+    CHECK(mostClears == 1);
+
+    /* and the note is as it was */
+    player.frames(settle, 0);
+    game.isMenuTest = false;
+    game.frames(player.hud, longEnough, buttons::l1);
+    CHECK(shows("Kerosene") || things.at(1).children.size() == 2);
+}
+
+/* Another mod's drawing never gets into it, nor the other way round. */
+void theBodyMenuBesideAModThatDraws() {
+    MadeUpGame game;
+    beforeDrawingMod = reinterpret_cast<uint64_t (*)(void *, uint64_t)>(game.slot(addresses::acquireSlot));
+    game.slot(addresses::acquireSlot) = reinterpret_cast<uint64_t>(drawingMod);
+    CHECK(game.load(everything()));
+    MenuPlayer player(game);
+    drawingSlot = &game.slot(addresses::acquireSlot);
+    drawingFor = player.hud.holder;
+    game.core->block->setBody(bodyOn());
+    player.frames(settle, 0);
+    player.open();
+    player.frames(60, buttons::r2);
+    CHECK(menuPanel() && drawingsOfOther > settle && mixUps == 0 && mostClears == 1);
+}
+
+/* With the real body-sliders program on this computer (its test program with "serve 9897"). */
+void withTheRealProgram() {
+    MadeUpGame game;
+    CHECK(game.load(everything()));
+    MenuPlayer player(game);
+    player.isReal = true;
+    player.frames(settle, 0);
+    player.open();
+    CHECK(menuPanel());
+    player.select(2);
+    player.press(buttons::cross);
+    player.select(2);
+    player.frames(60, buttons::r2);
+    player.frames(100, 0);
+    std::printf("Breast Size: %s\n", valueOf("Breast Size").c_str());
+    CHECK(valueOf("Breast Size").starts_with("+") && menuFits());
+    player.press(buttons::circle);
+    player.press(buttons::padUp);
+    player.press(buttons::padRight);
+    player.press(buttons::cross);
+    player.frames(150, 0);
+    std::printf("Preset: %s\n", valueOf("Preset").c_str());
+    for (const std::string &text : menuTexts()) {
+        std::printf("  %s\n", text.c_str());
+    }
+    CHECK(valueOf("Preset") == "&lt;  Curvy  &gt;");
+}
+
 void whichGame() {
     {
         const MadeUpGame game("01.003.001", true);
@@ -788,6 +1153,12 @@ int main() {
     othersInTheSlots();
     severalThreads();
     waitingForQuiet();
+    whatBodySlidersSays();
+    theBodyMenu();
+    theBodyMenuBesideAModThatDraws();
+    if (std::getenv("BODY")) {
+        withTheRealProgram();
+    }
     whenAHookFails();
     whichGame();
     std::printf("%d checks, %d failed\n", checks, failures);

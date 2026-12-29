@@ -12,6 +12,7 @@
 #include <ps5/kernel.h>
 
 #include "default_list.hpp"
+#include "ol_loader/body.hpp"
 #include "ol_loader/files.hpp"
 #include "ol_loader/inject.hpp"
 #include "ol_loader/list.hpp"
@@ -98,8 +99,11 @@ std::optional<LoadedCore> inject(Game &game, const Note &note, const Slots &sett
     return injectBy(game, Way::Kstuff, note, settled);
 }
 
-/* Until the game closes: saves what the core logs, and gives it the list again when that changed. */
+/* Until the game closes: saves what the core logs, gives it the list again when that changed, and does what the body menu
+ * asks for. */
 void stayWith(const Game &game, const LoadedCore &core, std::string text) {
+    using namespace std::chrono_literals;
+    using Clock = std::chrono::steady_clock;
     using Line = std::array<char, SharedBlock::logLineSize>;
     constexpr uint32_t lineCount = SharedBlock::logLineCount;
     constexpr int secondsBetweenLooks = 3;
@@ -107,8 +111,17 @@ void stayWith(const Game &game, const LoadedCore &core, std::string text) {
     uint32_t logSeen = 0;
     Settling settling(quietNeeded());
     bool isLast = true; /* or could be */
-    for (int second = 1; !game.process.isGone(); second++) {
-        sleep(1);
+    BodyLink body(*core.block);
+    bool hadBody = false;
+    const Clock::time_point start = Clock::now();
+    int second = 0;
+    while (!game.process.isGone()) {
+        usleep(20'000);
+        body.poll(static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - start).count()));
+        if (Clock::now() - start < (second + 1) * 1s) {
+            continue;
+        }
+        second++;
         const std::optional<Slots> slots = readSlots(game);
         const bool isOvertaken = slots && slots->render != core.render;
         if (settling.update(isOvertaken && isLast, slots, std::chrono::seconds(1))) {
@@ -127,8 +140,9 @@ void stayWith(const Game &game, const LoadedCore &core, std::string text) {
         }
         if (second % secondsBetweenLooks == 0) {
             std::string next = loadText();
-            if (next != text) {
+            if (next != text || body.isOn() != hadBody) { /* the menu is on the list only while it is on */
                 text = std::move(next);
+                hadBody = body.isOn();
                 core.block->setNote(loadNote(text));
             }
         }

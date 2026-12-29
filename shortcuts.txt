@@ -31,6 +31,10 @@ VI Emotes = Hold D-pad left
 Homestead = Hold touchpad + Options
   only with = homestead
 
+# Its menu has to be switched on, on the web page of GTA Sliders.
+GTA Sliders = R1 + D-pad down
+  only with = /data/body-sliders/menu-on
+
 # These three only work when you switched them on in Leonida's settings.
 Leonida
   only with = /data/leonida-ee

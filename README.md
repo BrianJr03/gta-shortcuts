@@ -42,6 +42,14 @@ whole path. The list already knows Kerosene, SuperGTA, VI Emotes, Homestead, Leo
 OpenLeonidaMenu, with the buttons they come with. If you changed yours, change them there too. At the top of the file you can
 set which buttons show the note, how high it stands, and its size.
 
+## The menu of GTA Sliders
+
+New in 1.2, and **not yet confirmed on a PS5**. When GTA Sliders runs and "Menu in the game" is on, on its web page, **R1 and then D-pad down** opens a menu with
+its presets and sliders. The same buttons or Circle close it. L2 and R2 move a slider while you hold them, Square puts it back
+to 0%. The game doesn't get the D-pad, L1, R1, L2, R2 and the four buttons on the right while it is open, but other mods still
+do, so don't open two menus at once. Without GTA Sliders, or with the switch off, nothing changes. The menu itself changes
+nothing in the game: it asks GTA Sliders, on port 9897 of the same PS5.
+
 ## When it doesn't show
 
 `/data/mod-shortcuts/loader.log` says what happened. If a tap on L1 comes with R1, R3 or D-pad left already held, the note
@@ -54,14 +62,16 @@ That works once each time you open the game.
 
 It changes two addresses in the game's data, for drawing and the controller, and calls what was there before. It leaves the
 one for scripts alone, as other mods want to know who is there. It only reads the buttons and draws, and never while another
-mod draws. It calls no script functions, and doesn't touch your saves. Its code is in memory that the console counts as the
-payload's, not the game's.
+mod draws. Only while the menu of GTA Sliders is open does it hide buttons from the game. It calls no script
+functions, and doesn't touch your saves. Its code is in memory that the console counts as the payload's, not the game's.
 
 If the game's code can be read, one call in it is changed for a moment to get in, as OpenLeonidaMenu does. Otherwise, or when
 that doesn't work, kstuff does it.
 
 ## Versions
 
+- **1.2.1**: Body Sliders is now called GTA Sliders.
+- **1.2.0**: the menu of GTA Sliders. A first list that you never changed gets a line for it.
 - **1.1.1**: the new name. It was called Mod Shortcuts, and its folder on the PS5 still is, so that your list stays.
   A first list that you never changed gets the new names.
 - **1.1.0**: made to be safe beside other mods. 1.0.0 had a place in the scripts, which makes Malice Menu and Mission Replay

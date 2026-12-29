@@ -2,6 +2,8 @@
 #include "core/hold.hpp"
 #include "core/host.hpp"
 #include "core/hud.hpp"
+#include "core/body_menu.hpp"
+#include "core/body_view.hpp"
 #include "core/note_view.hpp"
 #include "core/play.hpp"
 #include "ol/game.hpp"
@@ -70,8 +72,13 @@ void logFlags(const char *what) {
     log(line);
 }
 
+void dropViews() {
+    dropNoteView();
+    dropBodyView();
+}
+
 void renderFrame(const void *holder) {
-    void *movie = holder ? selectHud(holder, dropNoteView) : nullptr;
+    void *movie = holder ? selectHud(holder, dropViews) : nullptr;
     gfx::setMovie(movie);
     if (!movie) {
         return;
@@ -85,7 +92,9 @@ void renderFrame(const void *holder) {
     lastDrawn = now;
     refreshNote();
     updatePlay();
-    const bool isWanted = hold.update(heldButtons.load(), note.hold, now);
+    updateBodyMenu(heldButtons.load(), isInPlay() && !isPaused(), now);
+    renderBodyMenu(now);
+    const bool isWanted = !isBodyMenuOpen() && hold.update(heldButtons.load(), note.hold, now);
     const bool isShown = isWanted && isInPlay() && !isPaused();
     if (isShown && !wasShown && timesLogged < 3) {
         timesLogged++;
@@ -185,6 +194,8 @@ void startCore(const Host *host) {
     resetHud();
     resetPlay();
     resetNoteView();
+    resetBodyMenu();
+    resetBodyView();
     startup.store(Startup::Done);
 }
 
@@ -192,11 +203,13 @@ extern "C" {
 
 const Host *ol_boot_host;
 
-void ol_core_pad(uint32_t held) {
-    if (ensureStarted()) {
-        heldButtons.store(held);
-        activeHost->shared->padSeen = 1;
+uint32_t ol_core_pad(uint32_t held) {
+    if (!ensureStarted()) {
+        return 0;
     }
+    heldButtons.store(held);
+    activeHost->shared->padSeen = 1;
+    return padForBodyMenu(held, clockMicroseconds());
 }
 
 /*

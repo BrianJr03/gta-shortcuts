@@ -187,13 +187,21 @@ Note readList(std::string_view text, const IsThere &isThere) {
 }
 
 bool isOldDefault(std::string_view text) {
-    constexpr size_t size = 1637;
-    constexpr uint64_t fingerprint = 0xb47f3b3c1dae9962; /* FNV-1a */
+    struct List {
+        size_t size;
+        uint64_t fingerprint; /* FNV-1a */
+    };
+    constexpr List lists[] = {
+        {.size = 1637, .fingerprint = 0xb47f3b3c1dae9962}, /* 1.0.0 and 1.1.0 */
+        {.size = 1633, .fingerprint = 0xf67d07c2f6715f84}, /* 1.1.1 */
+        {.size = 1773, .fingerprint = 0xb0f2008f5832b6cb}, /* 1.2.0 */
+    };
     uint64_t hash = 0xcbf29ce484222325;
     for (const char letter : text) {
         hash = (hash ^ static_cast<uint8_t>(letter)) * 0x100000001b3;
     }
-    return text.size() == size && hash == fingerprint;
+    return std::any_of(std::begin(lists), std::end(lists),
+                       [&](const List &list) { return text.size() == list.size && hash == list.fingerprint; });
 }
 
 bool isOnConsole(std::string_view what, const std::string &modsFolder) {

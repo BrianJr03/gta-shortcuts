@@ -1,0 +1,76 @@
+Body Sliders menu 1
+state	0	0	0	1
+text	Playing as Lucia, with her own body.
+group	Chest
+group	Belly and waist
+group	Hips and butt
+group	Legs
+group	Arms and shoulders
+group	Back and neck
+control	0	-100	Chest Fat
+control	0	-50	Chest Muscle
+control	0	-100	Breast Size
+control	0	-100	Breast Height
+control	0	-100	Breast Spacing
+control	0	-100	Breast Roundness
+control	0	-100	Cleavage
+control	0	-100	Chest Height
+control	1	-100	Belly Fat
+control	1	-50	Belly Muscle
+control	1	-50	Belly Roundness
+control	1	-100	Love Handles
+control	1	-50	Love Handles Muscle
+control	2	-100	Hip Fat
+control	2	-50	Hip Muscle
+control	2	-50	Hip Width
+control	2	-100	Hip Height
+control	2	-100	Butt Fat
+control	2	-50	Butt Muscle
+control	2	-50	Butt Size
+control	3	-100	Thigh Fat
+control	3	-50	Thigh Muscle
+control	3	-100	Calf Fat
+control	3	-50	Calf Muscle
+control	4	-100	Shoulder Fat
+control	4	-50	Shoulder Muscle
+control	4	-100	Upper Arm Fat
+control	4	-50	Upper Arm Muscle
+control	4	-50	Biceps
+control	4	-50	Triceps
+control	4	-100	Forearm Fat
+control	4	-50	Forearm Muscle
+control	5	-100	Back Fat
+control	5	-50	Back Muscle
+control	5	-100	Neck Fat
+control	5	-50	Neck Muscle
+preset	0	Curvy	10 10 35 -25 0 10 10 0 -25 10 0 -15 10 15 10 35 0 15 20 20 10 10 0 10 0 10 0 10 10 10 0 10 0 10 0 10
+preset	0	Bombshell	10 5 70 -40 0 15 0 0 -40 10 0 -40 5 10 5 40 0 15 20 30 15 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5
+preset	0	Slim Curves	-30 0 40 -20 0 10 0 0 -50 0 0 -45 0 0 0 20 0 10 15 25 -5 0 -30 0 -30 0 -30 0 0 0 -30 0 -30 0 -30 0
+preset	0	Gym Curves	-20 25 30 -15 0 10 0 0 -50 40 0 -40 25 0 25 25 0 10 45 30 0 45 -20 25 -20 25 -20 25 25 25 -20 25 -20 25 -20 25
+preset	0	Round Butt	0 0 0 0 0 0 0 0 -20 0 0 -20 0 10 0 25 0 25 40 45 15 15 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+preset	0	Pin-up	10 -10 55 -30 0 15 0 0 -30 -10 0 -30 -10 10 -10 30 0 15 -10 15 15 -10 10 -10 10 -10 10 -10 -10 -10 10 -10 10 -10 0 -10
+preset	0	Soft Curves	25 0 45 -35 0 5 0 0 10 0 0 5 0 25 0 25 0 25 0 20 30 0 25 0 25 0 25 0 0 0 25 0 25 0 5 0
+preset	0	Hourglass	5 0 40 -25 0 10 10 0 -35 10 0 -35 0 5 0 30 0 5 0 10 5 0 5 0 5 0 5 0 0 0 5 0 5 0 5 0
+preset	0	Full Bust	20 0 60 -45 0 15 15 0 -20 0 0 -15 0 5 0 10 0 5 0 0 5 0 5 0 5 0 5 0 0 0 5 0 5 0 5 0
+preset	0	Pear	-15 0 -15 0 0 0 0 0 5 0 0 5 0 15 0 40 0 10 0 15 25 0 15 0 -20 0 -10 0 0 0 5 0 5 0 5 0
+preset	0	Fitness Model	-20 25 5 0 0 10 0 0 -45 35 0 -20 25 -20 25 15 0 -20 30 15 -20 40 -20 25 -20 25 -20 25 25 25 -20 25 -20 25 -20 25
+preset	0	Athletic	-30 40 -10 0 0 10 0 0 -45 40 0 -30 35 -30 35 0 0 -30 35 0 -30 40 -30 35 -30 45 -30 35 35 35 -30 35 -30 35 -30 35
+preset	0	Slim	-40 -10 -20 0 0 -10 0 0 -50 -10 0 -40 -10 -40 -10 -20 0 -40 -10 0 -40 -10 -40 -10 -40 -10 -40 -10 -10 -10 -40 -10 -40 -10 -30 -10
+preset	0	Runway Model	-55 -20 -30 0 0 -10 0 0 -65 -20 0 -60 -20 -55 -20 -15 0 -55 -20 0 -50 -20 -55 -20 -55 -20 -55 -20 -20 -20 -55 -20 -55 -20 -50 -20
+preset	1	Action Hero	-35 80 -20 0 0 0 0 0 -60 70 0 -55 55 -35 55 0 0 -35 55 0 -35 55 -35 55 -35 85 -35 75 80 75 -35 60 -35 75 -35 45
+preset	1	V-Taper	-40 65 -20 0 0 0 0 0 -75 50 0 -75 40 -40 40 -20 0 -40 40 0 -40 40 -40 40 -40 110 -40 60 40 40 -40 40 -40 110 -40 40
+preset	1	Ripped	-65 60 -30 0 0 0 0 0 -85 90 0 -80 45 -65 45 0 0 -65 45 0 -65 45 -65 45 -65 65 -65 45 45 45 -65 60 -65 45 -65 30
+preset	1	Heavyweight Boxer	0 75 -15 0 0 0 0 0 -15 40 0 -15 55 0 55 0 0 0 55 0 0 55 0 55 0 95 0 80 55 55 0 80 0 80 0 85
+preset	1	Linebacker	15 85 -15 0 0 0 0 0 10 40 0 5 75 15 75 0 0 15 75 0 15 100 15 75 15 100 15 75 75 75 15 75 15 100 15 90
+preset	1	Beach Body	-35 50 -15 0 0 0 0 0 -55 60 0 -50 30 -35 30 0 0 -35 30 0 -35 30 -35 30 -35 55 -35 30 55 30 -35 30 -35 30 -35 30
+preset	1	Bodybuilder	-60 110 -40 0 0 -20 0 0 -80 70 0 -80 90 -60 90 0 0 -60 90 0 -60 100 -60 80 -60 120 -60 90 100 100 -60 90 -60 110 -60 70
+preset	1	Strongman	45 95 -20 0 0 0 0 0 65 85 45 45 85 45 85 0 0 45 85 0 45 95 45 70 45 100 45 95 90 85 45 85 45 100 45 100
+preset	1	Athletic	-30 40 -10 0 0 10 0 0 -45 40 0 -30 35 -30 35 0 0 -30 35 0 -30 40 -30 35 -30 45 -30 35 35 35 -30 35 -30 35 -30 35
+preset	1	Slim	-40 -10 -20 0 0 -10 0 0 -50 -10 0 -40 -10 -40 -10 -20 0 -40 -10 0 -40 -10 -40 -10 -40 -10 -40 -10 -10 -10 -40 -10 -40 -10 -30 -10
+preset	1	Dad Bod	30 15 15 0 0 0 0 0 65 15 50 50 15 30 15 0 0 30 15 0 10 15 30 15 30 15 30 15 15 15 30 15 30 15 25 15
+preset	1	Heavyset	80 15 45 -40 0 0 0 0 100 15 85 90 15 80 15 0 0 80 15 0 75 15 80 15 80 15 70 15 15 15 80 15 80 15 70 15
+sliders	0	0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+have	0	1 1 1 1 1 1 0 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1
+sliders	1	0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+have	1	-1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
+end

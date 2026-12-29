@@ -23,11 +23,11 @@ const Host *host();
 
 void startCore(const Host *host);
 
-/* The loader finds these by name. None of them changes anything in the game, and none calls a native. */
+/* The loader finds these by name. None of them calls a native. */
 extern "C" {
 
-/* After the game read a controller. */
-void ol_core_pad(uint32_t held);
+/* After the game read a controller. Returns the buttons that the game shall not see: those of the open menu. */
+uint32_t ol_core_pad(uint32_t held);
 
 /* In place of the render context's Acquire. Calls what was there before (SharedBlock::previousRender), then draws. */
 uint64_t ol_core_render(void *holder, uint64_t b, uint64_t c, uint64_t d, uint64_t e, uint64_t f);

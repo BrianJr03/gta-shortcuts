@@ -78,6 +78,12 @@ MachineCode padTrampoline(uint64_t previous, uint64_t corePad) {
     const CodeWriter::Jump failed = code.jumpIfNotZero();
     code.bytes({0x8b, 0x3b}); /* mov edi, [rbx] (the buttons) */
     code.call(corePad);
+    code.bytes({0x89, 0xc1});                         /* mov ecx, eax */
+    code.bytes({0xf7, 0xd1});                         /* not ecx */
+    code.bytes({0x21, 0x0b});                         /* and [rbx], ecx (hides these buttons from the game) */
+    code.bytes({0xa9, 0x00, 0x03, 0x00, 0x00});       /* test eax, 0x300 (L2, R2) */
+    code.bytes({0x74, 0x06});                         /* je over the next instruction */
+    code.bytes({0x66, 0xc7, 0x43, 0x08, 0x00, 0x00}); /* mov word [rbx+8], 0 (how far the two are pressed) */
     code.land(failed);
     code.bytes({0x4c, 0x89, 0xe0});       /* mov rax, r12 */
     code.bytes({0x48, 0x83, 0xc4, 0x08}); /* add rsp, 8 */

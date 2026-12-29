@@ -14,7 +14,7 @@ using IsThere = std::function<bool(std::string_view what)>;
 /* Reads the text of shortcuts.txt. Whatever is not understood is left out rather than refused. */
 Note readList(std::string_view text, const IsThere &isThere);
 
-/* Whether this is the list that 1.0.0 and 1.1.0 made, without a single change. */
+/* Whether this is the list that an older version made, without a single change. */
 bool isOldDefault(std::string_view text);
 
 /* A path that exists, or the start of a name in the folder of VIModLoader or in one of its folders. */
