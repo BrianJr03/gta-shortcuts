@@ -44,6 +44,7 @@ int32_t group; /* or mainPage */
 int32_t selected;
 int32_t mainSelected;
 int32_t preset[BodyState::people]; /* the one that is shown on the row, or -1 */
+bool isSaving;                     /* the new preset goes on the row once the program has it */
 bool isSure;                       /* Cross was pressed once on the reset */
 uint64_t repeatAt;
 uint32_t repeated;
@@ -52,9 +53,12 @@ BodyPage page;
 /* The rows of the first page. The groups are between the last two of these. */
 constexpr int32_t rowPerson = 0;
 constexpr int32_t rowPreset = 1;
-constexpr int32_t firstGroup = 2;
+constexpr int32_t rowSave = 2; /* only when GTA Sliders can save presets */
+int32_t firstGroup() {
+    return state.mostOwn > 0 ? 3 : 2;
+}
 int32_t rowReapply() {
-    return firstGroup + state.groupCount;
+    return firstGroup() + state.groupCount;
 }
 int32_t rowOwn() {
     return rowReapply() + 1;
@@ -108,6 +112,20 @@ void askNext(uint64_t now) {
     }
 }
 
+/* The preset that the sliders are at, or -1. */
+int32_t presetNow() {
+    for (int32_t i = 0; i < state.presetCount; i++) {
+        bool isSame = state.presets[i].who == who;
+        for (int32_t k = 0; k < state.controlCount && isSame; k++) {
+            isSame = state.presets[i].sliders[k] == state.sliders[who][k];
+        }
+        if (isSame) {
+            return i;
+        }
+    }
+    return -1;
+}
+
 void talk(uint64_t now) {
     constexpr uint64_t patience = 8'000'000;
     const SharedBlock &shared = *host()->shared;
@@ -125,22 +143,34 @@ void talk(uint64_t now) {
         if (shared.getBody(next, sequence)) {
             __builtin_memcpy(&state, &next, sizeof state);
             stateSeen = sequence;
+            for (int32_t &shown : preset) { /* own ones can be deleted on the page */
+                shown = shown < state.presetCount ? shown : -1;
+            }
+            if (isSaving) {
+                isSaving = false;
+                preset[who] = presetNow();
+            }
         }
     }
 }
 
-/* The preset that the sliders are at, or -1. */
-int32_t presetNow() {
-    for (int32_t i = 0; i < state.presetCount; i++) {
-        bool isSame = state.presets[i].who == who;
-        for (int32_t k = 0; k < state.controlCount && isSame; k++) {
-            isSame = state.presets[i].sliders[k] == state.sliders[who][k];
-        }
-        if (isSame) {
-            return i;
-        }
+/* Why the sliders can't become a new preset, or nullptr. */
+const char *whyNotSave() {
+    bool isMoved = false;
+    for (int32_t k = 0; k < state.controlCount; k++) {
+        isMoved = isMoved || state.sliders[who][k] != 0;
     }
-    return -1;
+    if (!isMoved) {
+        return "Move a slider first";
+    }
+    if (const int32_t now = presetNow(); now >= 0) {
+        return state.presets[now].isOwn != 0 ? "Saved" : "Built in";
+    }
+    int32_t count = 0;
+    for (int32_t i = 0; i < state.presetCount; i++) {
+        count += state.presets[i].isOwn != 0 && state.presets[i].who == who ? 1 : 0;
+    }
+    return count >= state.mostOwn || state.presetCount >= BodyState::mostPresets ? "Full" : nullptr;
 }
 
 void choosePreset(int32_t direction) {
@@ -217,8 +247,8 @@ void pressCross() {
     if (group != mainPage) {
         return;
     }
-    if (selected >= firstGroup && selected < rowReapply()) {
-        group = selected - firstGroup;
+    if (selected >= firstGroup() && selected < rowReapply()) {
+        group = selected - firstGroup();
         mainSelected = selected;
         selected = 0;
     } else if (isBusy()) {
@@ -227,7 +257,12 @@ void pressCross() {
         for (int32_t i = 0; i < state.controlCount; i++) {
             state.sliders[who][i] = state.presets[preset[who]].sliders[i];
         }
-        setCommand(BodyAsk::Preset, who, preset[who]);
+        setCommand(BodyAsk::Preset, who, state.presets[preset[who]].id);
+    } else if (state.mostOwn > 0 && selected == rowSave) {
+        if (whyNotSave() == nullptr) {
+            setCommand(BodyAsk::Save, who);
+            isSaving = true;
+        }
     } else if (selected == rowReapply()) {
         setCommand(BodyAsk::Reapply);
     } else if (selected == rowOwn()) {
@@ -344,6 +379,10 @@ void writeRows() {
     } else {
         TextWriter(chosen.value).append("<  ", state.presets[preset[who]].name, preset[who] == presetNow() ? "  >" : " ?  >");
     }
+    if (state.mostOwn > 0) {
+        const char *why = whyNotSave();
+        copyText(addRow("Save as new preset").value, isSaving ? "Saving" : why != nullptr ? why : "");
+    }
     for (int32_t i = 0; i < state.groupCount; i++) {
         addRow(state.groups[i]).opensPage = true;
     }
@@ -352,7 +391,8 @@ void writeRows() {
     copyText(addRow("Reapply by itself").value, state.keeps != 0 ? "On" : "Off");
     copyText(addRow("Reset all sliders").value, isSure ? "Press Cross again" : "");
     if (selected == rowPreset && preset[who] >= 0 && preset[who] != presetNow()) {
-        page.hint = "Cross: use this preset    Circle: close";
+        page.hint = state.presets[preset[who]].isOwn != 0 ? "Cross: use your own preset    Circle: close"
+                                                          : "Cross: use this preset    Circle: close";
     }
 }
 
@@ -370,6 +410,7 @@ void resetBodyMenu() {
     stateSeen = 0;
     command = {};
     isAsking = false;
+    isSaving = false;
     wasOpen = false;
     who = 0;
     repeated = 0;

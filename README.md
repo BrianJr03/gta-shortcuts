@@ -47,7 +47,9 @@ set which buttons show the note, how high it stands, and its size.
 New in 1.2, and confirmed on a PS5. When GTA Sliders runs and "Menu in the game" is on, on its web page, **R1 and then D-pad
 down** opens a menu with its presets and sliders. The same buttons or Circle close it. L2 and R2 move a slider while you hold them, Square puts it back
 to 0%. The game doesn't get the D-pad, L1, R1, L2, R2 and the four buttons on the right while it is open, but other mods still
-do, so don't open two menus at once. Without GTA Sliders, or with the switch off, nothing changes. The menu itself changes
+do, so don't open two menus at once. With GTA Sliders 6 the Preset row also has the presets you saved, and
+"Save as new preset" saves the sliders as "My preset 1" and so on; name them on the web page. Without GTA Sliders, or with the
+switch off, nothing changes. The menu itself changes
 nothing in the game: it asks GTA Sliders, on port 9897 of the same PS5.
 
 The note shows GTA Sliders only while that menu can be opened. It comes and goes about a second after you switch it on or off,
@@ -74,6 +76,7 @@ that doesn't work, kstuff does it.
 
 ## Versions
 
+- **1.3.0**: your own presets of GTA Sliders 6 in its menu. Not yet confirmed on a PS5.
 - **1.2.2**: the note follows GTA Sliders live. Before, the entry stayed when GTA Sliders was stopped.
 - **1.2.1**: Body Sliders is now called GTA Sliders.
 - **1.2.0**: the menu of GTA Sliders. A first list that you never changed gets a line for it.

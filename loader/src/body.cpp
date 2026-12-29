@@ -77,13 +77,21 @@ bool readLine(std::string_view line, BodyState &state) {
         copyText(control.name, sizeof control.name, line.data(), line.size());
         return true;
     }
-    if (kind == "preset") {
-        if (state.presetCount >= BodyState::mostPresets || !readNumber(next(line, '\t'), 0, 1, who)) {
+    if (kind == "own-most") {
+        return readNumber(line, 0, BodyState::mostPresets, state.mostOwn);
+    }
+    if (kind == "preset" || kind == "own") { /* the built-in ones are called by their place */
+        int32_t id = state.presetCount;
+        const bool isOwn = kind == "own";
+        if (state.presetCount >= BodyState::mostPresets || !readNumber(next(line, '\t'), 0, 1, who) ||
+            (isOwn && !readNumber(next(line, '\t'), 0, 1'000'000'000, id))) {
             return false;
         }
         BodyState::Preset &preset = state.presets[state.presetCount++];
         const std::string_view name = next(line, '\t');
         preset.who = who;
+        preset.id = id;
+        preset.isOwn = isOwn ? 1 : 0;
         copyText(preset.name, sizeof preset.name, name.data(), name.size());
         return readNumbers(line, state.controlCount, least, most, preset.sliders);
     }
@@ -155,6 +163,8 @@ std::string pathOf(BodyAsk what, const int32_t (&numbers)[3]) {
         return "/set" + number(0) + number(1) + number(2);
     case BodyAsk::Preset:
         return "/preset" + number(0) + number(1);
+    case BodyAsk::Save:
+        return "/save" + number(0) + '/'; /* without a name GTA Sliders picks one */
     case BodyAsk::Reset:
         return "/reset" + number(0);
     case BodyAsk::Reapply:

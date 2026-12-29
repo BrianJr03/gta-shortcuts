@@ -882,7 +882,7 @@ void whatBodySlidersSays() {
             noise[static_cast<size_t>(std::rand()) % noise.size()] = static_cast<char>("\t\n 9-z"[std::rand() % 7]);
         }
         if (const std::optional<BodyState> read = readBody(noise)) {
-            CHECK(read->groupCount <= 8 && read->controlCount <= 40 && read->presetCount <= 32 && read->playing >= -1 && read->playing <= 1);
+            CHECK(read->groupCount <= 8 && read->controlCount <= 40 && read->presetCount <= BodyState::mostPresets && read->playing >= -1 && read->playing <= 1);
             for (int32_t k = 0; k < read->controlCount; k++) {
                 CHECK(read->controls[k].group >= 0 && read->controls[k].group < read->groupCount);
             }
@@ -945,6 +945,74 @@ BodyState bodyOn() {
     state.playing = 0;
     copyText(state.text, "Playing as Lucia. Your sliders are not on the body now. Press Reapply now.");
     return state;
+}
+
+/* Presets that the person saved. */
+void theOwnPresets() {
+    BodyState state = bodyOn();
+    CHECK(state.mostOwn == 0);
+    std::string text = bodyText();
+    std::string sliders = "5";
+    for (int i = 1; i < state.controlCount; i++) {
+        sliders += " 0";
+    }
+    text.insert(text.find("sliders\t0"), "own-most\t2\nown\t0\t140\tBeach <day>\t" + sliders + "\nown\t1\t141\tHis\t" + sliders + "\n");
+    state = *readBody(text);
+    CHECK(state.mostOwn == 2 && state.presetCount == 28 && state.presets[26].id == 140 && state.presets[26].isOwn == 1);
+    CHECK(state.presets[3].id == 3 && state.presets[3].isOwn == 0 && pathOf(BodyAsk::Save, {1, 0, 0}) == "/save/1/");
+    state.isOn = 1;
+    state.playing = 0;
+
+    MadeUpGame game;
+    CHECK(game.load(everything()));
+    MenuPlayer player(game);
+    game.core->block->setBody(state);
+    player.frames(settle, 0);
+    player.open();
+    CHECK(menuFits() && valueOf("Save as new preset") == "Move a slider first" && valueOf("Reset all sliders").empty());
+    player.press(buttons::padDown);
+    player.press(buttons::padLeft); /* the last one is her own */
+    CHECK(valueOf("Preset") == "&lt;  Beach &lt;day&gt; ?  &gt;");
+    if (std::getenv("MENU")) {
+        dumpMenu("build/menu-3.txt");
+    }
+    player.press(buttons::cross);
+    CHECK(player.asked.back() == "/preset/0/140" && valueOf("Save as new preset") == "Saved");
+    player.press(buttons::padDown);
+    const size_t before = player.asked.size();
+    player.press(buttons::cross);
+    CHECK(player.asked.size() == before);
+
+    /* other sliders */
+    state.sliders[0][1] = 25;
+    game.core->block->setBody(state);
+    player.frames(3, 0);
+    CHECK(valueOf("Save as new preset") == "Chest" /* no value: the next row */);
+    player.press(buttons::cross);
+    CHECK(player.asked.back() == "/save/0/" && valueOf("Save as new preset") == "Saving");
+    BodyState::Preset &fresh = state.presets[state.presetCount++];
+    fresh = {.name = "My preset 1", .who = 0, .id = 142, .isOwn = 1};
+    std::copy(std::begin(state.sliders[0]), std::end(state.sliders[0]), fresh.sliders);
+    game.core->block->setBody(state);
+    player.frames(3, 0);
+    CHECK(valueOf("Preset") == "&lt;  My preset 1  &gt;" && valueOf("Save as new preset") == "Saved" && menuFits());
+    state.sliders[0][1] = 30;
+    game.core->block->setBody(state);
+    player.frames(3, 0);
+    CHECK(valueOf("Save as new preset") == "Full");
+    state.presetCount -= 2; /* deleted on the page while it is on the row */
+    game.core->block->setBody(state);
+    player.frames(3, 0);
+    CHECK(valueOf("Preset") == "&lt;  none  &gt;" && valueOf("Save as new preset") == "Chest");
+
+    /* the rows below still do their own thing */
+    player.press(buttons::padDown);
+    player.press(buttons::cross);
+    CHECK(menuTexts().front() == "Chest");
+    player.press(buttons::circle);
+    player.select(6);
+    player.press(buttons::cross);
+    CHECK(player.asked.back() == "/reapply");
 }
 
 void theBodyMenu() {
@@ -1126,7 +1194,7 @@ void withTheRealProgram() {
     player.frames(settle, 0);
     player.open();
     CHECK(menuPanel());
-    player.select(2);
+    player.select(3);
     player.press(buttons::cross);
     player.select(2);
     player.frames(60, buttons::r2);
@@ -1134,6 +1202,7 @@ void withTheRealProgram() {
     std::printf("Breast Size: %s\n", valueOf("Breast Size").c_str());
     CHECK(valueOf("Breast Size").starts_with("+") && menuFits());
     player.press(buttons::circle);
+    player.press(buttons::padUp);
     player.press(buttons::padUp);
     player.press(buttons::padRight);
     player.press(buttons::cross);
@@ -1143,6 +1212,24 @@ void withTheRealProgram() {
         std::printf("  %s\n", text.c_str());
     }
     CHECK(valueOf("Preset") == "&lt;  Curvy  &gt;");
+    player.press(buttons::padDown);
+    player.press(buttons::padDown);
+    player.press(buttons::cross); /* Chest */
+    player.press(buttons::padRight);
+    player.press(buttons::circle);
+    player.press(buttons::padUp);
+    player.press(buttons::cross);
+    player.frames(150, 0);
+    std::printf("Saved: %s, %s\n", valueOf("Preset").c_str(), valueOf("Save as new preset").c_str());
+    CHECK(valueOf("Preset") == "&lt;  My preset 1  &gt;" && valueOf("Save as new preset") == "Saved");
+    player.press(buttons::padUp);
+    player.press(buttons::padLeft);
+    player.press(buttons::cross);
+    player.frames(150, 0);
+    player.press(buttons::padRight);
+    player.press(buttons::cross);
+    player.frames(150, 0);
+    CHECK(valueOf("Preset") == "&lt;  My preset 1  &gt;");
 }
 
 void whichGame() {
@@ -1180,6 +1267,7 @@ int main() {
     waitingForQuiet();
     whatBodySlidersSays();
     theBodyMenu();
+    theOwnPresets();
     theBodyMenuBesideAModThatDraws();
     if (std::getenv("BODY")) {
         withTheRealProgram();

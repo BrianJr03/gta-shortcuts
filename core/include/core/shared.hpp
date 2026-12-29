@@ -28,7 +28,7 @@ struct BodyState {
     static constexpr int32_t people = 2; /* Lucia, Jason */
     static constexpr int32_t mostGroups = 8;
     static constexpr int32_t mostControls = 40;
-    static constexpr int32_t mostPresets = 32;
+    static constexpr int32_t mostPresets = 56;
 
     struct Control {
         char name[28];
@@ -38,6 +38,8 @@ struct BodyState {
     struct Preset {
         char name[28];
         int32_t who;
+        int32_t id; /* what GTA Sliders calls it */
+        int32_t isOwn; /* the person saved it */
         int16_t sliders[mostControls];
     };
 
@@ -48,6 +50,7 @@ struct BodyState {
     int32_t groupCount;
     int32_t controlCount;
     int32_t presetCount;
+    int32_t mostOwn; /* own presets for each of the two; 0 when this GTA Sliders has none */
     char groups[mostGroups][28];
     Control controls[mostControls];
     Preset presets[mostPresets];
@@ -56,7 +59,7 @@ struct BodyState {
     char text[160];
 };
 
-enum class BodyAsk : uint32_t { None, Set, Preset, Reset, Reapply, ShowOwn, Keep };
+enum class BodyAsk : uint32_t { None, Set, Preset, Reset, Reapply, ShowOwn, Keep, Save };
 
 /* From the core to the loader. `asked` changes last, and only when the one before has its answer. */
 struct BodyRequest {
