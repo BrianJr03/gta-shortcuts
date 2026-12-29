@@ -48,8 +48,8 @@ std::string loadText() {
     return defaultList;
 }
 
-Note loadNote(const std::string &text) {
-    const Note note = readList(text, [](std::string_view what) { return isOnConsole(what, files::mods); });
+Note loadNote(const std::string &text, bool isBodyMenuOn) {
+    const Note note = liveList(text, isBodyMenuOn, [](std::string_view what) { return isOnConsole(what, files::mods); });
     log("list: ", note.count, " lines on the note");
     return note;
 }
@@ -138,13 +138,11 @@ void stayWith(const Game &game, const LoadedCore &core, std::string text) {
             log("hooks: ", core.block->renderSeen ? "drawing ok" : "no drawing", ", ",
                 core.block->padSeen ? "controller ok" : "no controller");
         }
-        if (second % secondsBetweenLooks == 0) {
-            std::string next = loadText();
-            if (next != text || body.isOn() != hadBody) { /* the menu is on the list only while it is on */
-                text = std::move(next);
-                hadBody = body.isOn();
-                core.block->setNote(loadNote(text));
-            }
+        std::string next = second % secondsBetweenLooks == 0 ? loadText() : text;
+        if (next != text || body.isOn() != hadBody) { /* GTA Sliders is on the list only while its menu is on */
+            text = std::move(next);
+            hadBody = body.isOn();
+            core.block->setNote(loadNote(text, hadBody));
         }
     }
     log("the game closed");
@@ -171,7 +169,7 @@ int main() {
                 break;
             }
             const std::string text = loadText();
-            const Note note = loadNote(text);
+            const Note note = loadNote(text, false); /* stayWith asks GTA Sliders */
             if (const std::optional<LoadedCore> core = inject(game, note, *settled)) {
                 notify("Ready. Hold L1 to see your mods' buttons.");
                 stayWith(game, *core, text);

@@ -528,6 +528,30 @@ void theList() {
     CHECK(some(many.c_str()).count == Note::mostRows);
 }
 
+/* The entry for GTA Sliders comes and goes with it, whatever files are there. */
+void theLiveList() {
+    const auto live = [](std::string_view text, bool isOn) {
+        return liveList(text, isOn, [](std::string_view what) {
+            CHECK(what != bodyMenuMark);
+            return true;
+        });
+    };
+    const auto count = [](const Note &note, std::string_view name) {
+        return std::count_if(note.rows, note.rows + note.count,
+                             [&](const NoteRow &row) { return std::string_view(row.name) == name; });
+    };
+    CHECK(live(defaultList, false).count == 18 && count(live(defaultList, false), "GTA Sliders") == 0);
+    CHECK(live(defaultList, true).count == 19 && count(live(defaultList, true), "GTA Sliders") == 1);
+    CHECK(live("Mine = L3", false).count == 1);
+    const Note mine = live("Mine = L3", true); /* a list of one's own, from before GTA Sliders */
+    CHECK(mine.count == 2 && count(mine, "GTA Sliders") == 1);
+    CHECK(std::string_view(mine.rows[1].buttons) == "R1 + D-pad down");
+    CHECK(live("Mine = L3\n  only with = x", true).count == 2);
+    CHECK(count(live("Bodies = R1\n  only with = /data/body-sliders/menu-on", true), "Bodies") == 1);
+    CHECK(live("Bodies = R1\n  only with = /data/body-sliders/menu-on", true).count == 1);
+    CHECK(live("# /data/body-sliders/menu-on", true).count == 0); /* left out on purpose */
+}
+
 void theListOfBefore() {
     std::ifstream file("tests/list-1.1.0.txt", std::ios::binary);
     std::string old((std::istreambuf_iterator<char>(file)), {});
@@ -1139,6 +1163,7 @@ void whichGame() {
 int main() {
     theList();
     theListOfBefore();
+    theLiveList();
     whatIsOnTheConsole();
     whenItShows("01.003.001", false, Way::Kstuff);
     whenItShows("01.003.001", false, Way::Stub);

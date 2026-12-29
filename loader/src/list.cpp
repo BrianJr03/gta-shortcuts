@@ -186,6 +186,16 @@ Note readList(std::string_view text, const IsThere &isThere) {
     return note;
 }
 
+Note liveList(std::string_view text, bool isBodyMenuOn, const IsThere &isThere) {
+    std::string whole(text);
+    if (text.find(bodyMenuMark) == std::string_view::npos) {
+        whole += "\nGTA Sliders = R1 + D-pad down\n  only with = ";
+        whole += bodyMenuMark;
+        whole += '\n';
+    }
+    return readList(whole, [&](std::string_view what) { return what == bodyMenuMark ? isBodyMenuOn : isThere(what); });
+}
+
 bool isOldDefault(std::string_view text) {
     struct List {
         size_t size;

@@ -14,6 +14,13 @@ using IsThere = std::function<bool(std::string_view what)>;
 /* Reads the text of shortcuts.txt. Whatever is not understood is left out rather than refused. */
 Note readList(std::string_view text, const IsThere &isThere);
 
+/* The condition of the entry for GTA Sliders. Older versions looked for this file; now it means that GTA Sliders answers and
+ * its menu is on, as the file stays behind when GTA Sliders is stopped or the console restarts. */
+inline constexpr std::string_view bodyMenuMark = "/data/body-sliders/menu-on";
+
+/* readList with what is true right now. A list without the entry for GTA Sliders gets it here, not in the person's file. */
+Note liveList(std::string_view text, bool isBodyMenuOn, const IsThere &isThere);
+
 /* Whether this is the list that an older version made, without a single change. */
 bool isOldDefault(std::string_view text);
 
