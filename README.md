@@ -5,8 +5,8 @@ screen, between the bars at the top and the ones at the bottom.
 
 One ELF for a jailbroken PS5. It needs no other mod, no menu and no computer. GTA VI 01.002.001 and 01.003.001.
 
-Tested on a PS5 with GTA VI 01.003.001 (PPSA38500, firmware 14.42), together with Leonida Enhanced, VIModLoader, GTA Replay and
-Malice Menu. Not yet tested by itself, on 01.002.001 or on other firmware. Make a manual save before you try it.
+Tested on a PS5 with GTA VI 01.003.001 (PPSA38500, firmware 14.42), together with Leonida Enhanced, VIModLoader, GTA Replay,
+Malice Menu and [GTA Sliders](https://github.com/BrianJr03/gta-sliders). Not yet tested by itself, on 01.002.001 or on other firmware. Make a manual save before you try it.
 
 ![The note, drawn on a computer](preview.png)
 
@@ -42,7 +42,7 @@ whole path. The list already knows Kerosene, SuperGTA, VI Emotes, Homestead, Leo
 OpenLeonidaMenu, with the buttons they come with. If you changed yours, change them there too. At the top of the file you can
 set which buttons show the note, how high it stands, and its size.
 
-## The menu of GTA Sliders
+## The menu of [GTA Sliders](https://github.com/BrianJr03/gta-sliders)
 
 New in 1.2, and confirmed on a PS5. When GTA Sliders runs and "Menu in the game" is on, on its web page, **R1 and then D-pad
 down** opens a menu with its presets and sliders. The same buttons or Circle close it. L2 and R2 move a slider while you hold them, Square puts it back
