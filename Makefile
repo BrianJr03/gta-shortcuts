@@ -1,4 +1,4 @@
-# make         gta-shortcuts.elf (needs PS5_PAYLOAD_SDK; see README.md for the version)
+# make         "GTA Shortcuts.elf" (needs PS5_PAYLOAD_SDK; see README.md for the version)
 # make test    runs the tests on the computer, against a made-up game
 B        := build
 VERSION  := $(shell cat VERSION)
@@ -22,8 +22,8 @@ OBJ      := $(patsubst core/src/%.cpp,$(B)/core/%.o,$(CORE) core/src/mem.cpp)
 
 PS5_OBJ  := $(patsubst %.cpp,$(B)/ps5/%.o,$(wildcard loader/src/*.cpp) core/src/text.cpp core/src/shared.cpp)
 
-gta-shortcuts.elf: $(PS5_OBJ)
-	$(CXX_PS5) -Wl,--strip-debug -o $@ $^
+GTA\ Shortcuts.elf: $(PS5_OBJ)
+	$(CXX_PS5) -Wl,--strip-debug -o "$@" $^
 
 $(B)/ps5/%.o: %.cpp $(HEADERS) $(GEN) $(B)/gen/core_image.hpp $(B)/gen/default_list.hpp VERSION
 	@mkdir -p $(@D)
@@ -58,6 +58,6 @@ $(B)/tests: tests/test.cpp tests/fake_console.cpp $(addprefix loader/src/,list.c
 	    -Iloader/include -Itests -o $@ $(filter %.cpp,$^) -lrt
 
 clean:
-	rm -rf $(B) gta-shortcuts.elf
+	rm -rf $(B) "GTA Shortcuts.elf"
 
 .PHONY: test clean

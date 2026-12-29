@@ -3,7 +3,7 @@
 #include "core/shared.hpp"
 
 /*
- * The menu of GTA Sliders. It only looks at the buttons and asks: the program gta-sliders.elf does the work, and the
+ * The menu of GTA Sliders. It only looks at the buttons and asks: the program "GTA Sliders.elf" does the work, and the
  * loader brings the two together. Without that program, or with its switch off, the menu never opens.
  */
 

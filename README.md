@@ -10,12 +10,12 @@ Malice Menu. Not yet tested by itself, on 01.002.001 or on other firmware. Make 
 
 ![The note, drawn on a computer](preview.png)
 
-**[Download gta-shortcuts.elf](https://github.com/BrianJr03/gta-shortcuts/releases/latest/download/gta-shortcuts.elf)** (newest
+**[Download GTA Shortcuts](https://github.com/BrianJr03/gta-shortcuts/releases/latest)** (newest confirmed
 version, see [all releases](https://github.com/BrianJr03/gta-shortcuts/releases))
 
 ## Use
 
-1. Send `gta-shortcuts.elf` with your payload manager, before or after you start the game and your other mods. It waits.
+1. Send `GTA Shortcuts.elf` with your payload manager, before or after you start the game and your other mods. It waits.
 2. Load your save and play. When it says "Ready", hold L1.
 
 "Ready" comes once no other mod has changed the game for 20 seconds, or 45 when Malice Menu is on your console. So it goes in
