@@ -90,6 +90,8 @@ std::string_view withoutRemark(std::string_view text) {
     return trimmed(text.substr(0, text.find('#')));
 }
 
+constexpr std::string_view portsSetting = "ports"; /* read by wantsPages */
+
 /* Returns whether the line was a setting. */
 bool readSetting(Note &note, const std::string &key, std::string_view value) {
     value = withoutRemark(value);
@@ -106,7 +108,7 @@ bool readSetting(Note &note, const std::string &key, std::string_view value) {
         note.size = numberOf(value, 40, 200).value_or(note.size);
         return true;
     }
-    return false;
+    return key == portsSetting;
 }
 
 struct CloseFolder {
@@ -197,6 +199,17 @@ Note liveList(std::string_view text, bool isBodyMenuOn, const IsThere &isThere) 
         whole += '\n';
     }
     return readList(whole, [&](std::string_view what) { return what == bodyMenuMark ? isBodyMenuOn : isThere(what); });
+}
+
+bool wantsPages(std::string_view text) {
+    bool isWanted = true;
+    split(text, '\n', [&](std::string_view line) {
+        const size_t equals = line.find('=');
+        if (equals != std::string_view::npos && lower(trimmed(line.substr(0, equals))) == portsSetting) {
+            isWanted = lower(withoutRemark(line.substr(equals + 1))) != "off";
+        }
+    });
+    return isWanted;
 }
 
 bool isOldDefault(std::string_view text) {

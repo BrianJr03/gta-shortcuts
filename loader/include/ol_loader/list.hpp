@@ -26,6 +26,9 @@ inline constexpr std::string_view bodyMenuMark = "/data/body-sliders/menu-on";
 /* readList with what is true right now. A list without the entry for GTA Sliders gets it here, not in the person's file. */
 Note liveList(std::string_view text, bool isBodyMenuOn, const IsThere &isThere);
 
+/* False when the list says "ports = off". */
+bool wantsPages(std::string_view text);
+
 /* Whether this is the list that an older version made, without a single change. */
 bool isOldDefault(std::string_view text);
 

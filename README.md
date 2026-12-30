@@ -58,6 +58,20 @@ They count above what your list says, as long as the row has its name from the f
 another name to keep your own text. Leonida and Malice have fixed buttons, and Homestead's are not read: change that one in the
 list if you use others. If a mod's menu opens with L1 and another button, the note goes away when you press that one.
 
+### Web pages of your mods
+
+New in 1.5, not yet confirmed on a PS5. Below the mods, the note shows the address of your PS5 and the port of each web page
+that is running, so you can open it on a phone or computer in the same network, such as `http://192.168.1.20:9897`:
+
+| Mod | Port |
+|---|---|
+| GTA Sliders | 9897 |
+| GTA Replay | 9896 |
+| ViceTuner | 6160, or the `web_port` in its `config.txt` |
+
+A mod comes and goes about ten seconds after you start or stop it. The page of VIModLoader isn't there, because it only opens
+in the browser of the PS5 itself. The line `ports = off` in your list leaves the whole part out.
+
 ## The menu of [GTA Sliders](https://github.com/BrianJr03/gta-sliders)
 
 New in 1.2, and confirmed on a PS5. When GTA Sliders runs and "Menu in the game" is on, on its web page, **R1 and then D-pad
@@ -92,6 +106,7 @@ that doesn't work, kstuff does it.
 
 ## Versions
 
+- **1.5.0**: shows the ports of the web pages of GTA Sliders, GTA Replay and ViceTuner. Not yet confirmed on a PS5.
 - **1.4.0**: shows the buttons you set in GTA Replay, Kerosene, SuperGTA, VI Emotes and OpenLeonidaMenu. Not yet confirmed on a
   PS5.
 - **1.3.0**: your own presets of GTA Sliders 6 in its menu. Confirmed on a PS5.

@@ -31,6 +31,9 @@ struct SavedButtons {
     friend bool operator==(const SavedButtons &a, const SavedButtons &b);
 };
 
+/* The number behind "key=" in an ini file. */
+std::optional<int32_t> iniNumber(std::string_view text, std::string_view key);
+
 SavedButtons readSaved(const ReadFile &read);
 
 /* Puts them in place of what the list says, in the rows with the names that the first list gives these mods. Also finds out

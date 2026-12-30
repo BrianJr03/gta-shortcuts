@@ -6,9 +6,14 @@
 #include "core/buttons.hpp"
 #include "core/host.hpp"
 #include "ol/gfx.hpp"
+#include <netinet/in.h>
+#include <sys/socket.h>
+#include <unistd.h>
+
 #include "ol_loader/body.hpp"
 #include "ol_loader/inject.hpp"
 #include "ol_loader/list.hpp"
+#include "ol_loader/pages.hpp"
 #include "ol_loader/saved.hpp"
 #include "ol_loader/slots.hpp"
 
@@ -701,7 +706,6 @@ void whenItShows(const char *version, bool hidesCode, Way way) {
     game.frames(hud, longEnough, buttons::l1);
     CHECK(isShown() && shows("GTA SHORTCUTS") && shows("Kerosene") && shows("R1 + D-pad left") && shows("Heat vision"));
     CHECK(fits());
-    dump();
     game.frames(hud, 5, buttons::l1 | buttons::r1); /* the wheel's other page */
     CHECK(isShown());
     game.frame(hud, 0);
@@ -1339,6 +1343,87 @@ void whichGame() {
     CHECK(checkGame().state == GameState::NotReady);
 }
 
+/* The ports are below the mods, and only those of what runs. */
+void theWebPages() {
+    const auto listOf = [](std::string_view text, const WebPages &pages) {
+        Note note = readList(text, [](auto) { return true; });
+        addPages(note, text, pages);
+        return note;
+    };
+    const auto is = [](const NoteRow &row, std::string_view name, std::string_view value, bool isBelow) {
+        return name == row.name && value == row.buttons && row.below == isBelow;
+    };
+    const WebPages all = {.address = "192.168.1.20", .sliders = 9897, .replay = 9896, .viceTuner = 6160};
+    Note note = listOf("A = L1", all);
+    CHECK(note.count == 5);
+    CHECK(is(note.rows[1], "Web pages", "192.168.1.20", false));
+    CHECK(is(note.rows[2], "GTA Sliders", "port 9897", true));
+    CHECK(is(note.rows[3], "GTA Replay", "port 9896", true));
+    CHECK(is(note.rows[4], "ViceTuner", "port 6160", true));
+    note = listOf("A = L1", {.address = "", .viceTuner = 7000});
+    CHECK(note.count == 3 && is(note.rows[1], "Web pages", "", false) && is(note.rows[2], "ViceTuner", "port 7000", true));
+    CHECK(listOf("A = L1", {.address = "192.168.1.20"}).count == 1);
+    CHECK(listOf("", all).count == 4);
+    /* Switched off, and the setting is no mod. */
+    CHECK(listOf("ports = off\nA = L1", all).count == 1);
+    CHECK(listOf("A = L1\r\n Ports=OFF # no\r\n", all).count == 1);
+    CHECK(listOf("ports = on\nA = L1", all).count == 5);
+    CHECK(listOf("# ports = off\nA = L1", all).count == 5);
+    /* A list that is full, or nearly. */
+    for (int32_t rows = Note::mostRows - 5; rows <= Note::mostRows + 2; rows++) {
+        std::string text;
+        for (int32_t i = 0; i < rows; i++) {
+            text += "A = L1\n";
+        }
+        const int32_t mods = std::min(rows, Note::mostRows);
+        note = listOf(text, all);
+        CHECK(note.count == (mods + 2 > Note::mostRows ? mods : std::min(mods + 4, Note::mostRows)));
+    }
+    /* The page of GTA Replay isn't taken for its buttons. */
+    SavedButtons saved;
+    saved.replay = "L1 + Square";
+    note = readList("GTA Replay = L1 + R3", [](auto) { return true; });
+    applySaved(note, saved);
+    addPages(note, "", all);
+    CHECK(is(note.rows[0], "GTA Replay", "L1 + Square", false) && is(note.rows[3], "GTA Replay", "port 9896", true));
+
+    CHECK(viceTunerPort("") == 6160);
+    CHECK(viceTunerPort("fps=60\nweb_port=8000\npreset=1\n") == 8000);
+    CHECK(viceTunerPort("web_port=80\n") == 6160 && viceTunerPort("web_port=70000") == 6160 && viceTunerPort("web_port=x") == 6160);
+
+    MadeUpGame game;
+    Movie hud(hudPath);
+    note = everything();
+    addPages(note, defaultList, all);
+    CHECK(game.load(note));
+    game.frames(hud, settle, 0);
+    game.frames(hud, longEnough, buttons::l1);
+    CHECK(isShown() && shows("Web pages") && shows("192.168.1.20") && shows("port 9897") && shows("port 6160"));
+    dump();
+}
+
+void whoListens() {
+    const int door = socket(AF_INET, SOCK_STREAM, 0);
+    sockaddr_in here = {};
+    here.sin_family = AF_INET;
+    here.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    socklen_t size = sizeof here;
+    CHECK(bind(door, reinterpret_cast<const sockaddr *>(&here), size) == 0);
+    CHECK(getsockname(door, reinterpret_cast<sockaddr *>(&here), &size) == 0);
+    const uint16_t port = ntohs(here.sin_port);
+    CHECK(!isListening(port));
+    CHECK(listen(door, 4) == 0);
+    CHECK(isListening(port));
+    const int visit = accept(door, nullptr, nullptr);
+    char letter = 0;
+    CHECK(visit >= 0 && recv(visit, &letter, 1, 0) <= 0); /* it leaves without a word */
+    close(visit);
+    CHECK(findPages("web_port=" + std::to_string(port)).viceTuner == port);
+    close(door);
+    CHECK(!isListening(port));
+    CHECK(findPages("web_port=" + std::to_string(port)).viceTuner == 0);
+}
+
 } // namespace
 
 int main() {
@@ -1348,6 +1433,8 @@ int main() {
     theSavedButtons();
     theOpenersOfMenus();
     whatIsOnTheConsole();
+    theWebPages();
+    whoListens();
     whenItShows("01.003.001", false, Way::Kstuff);
     whenItShows("01.003.001", false, Way::Stub);
     whenItShows("01.003.001", true, Way::Kstuff);

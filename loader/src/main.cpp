@@ -17,6 +17,7 @@
 #include "ol_loader/inject.hpp"
 #include "ol_loader/list.hpp"
 #include "ol_loader/log.hpp"
+#include "ol_loader/pages.hpp"
 #include "ol_loader/remote.hpp"
 #include "ol_loader/saved.hpp"
 #include "ol_loader/wait.hpp"
@@ -53,9 +54,14 @@ SavedButtons loadSaved() {
     return readSaved([](const char *path) { return readFile(path); });
 }
 
-Note loadNote(const std::string &text, bool isBodyMenuOn, const SavedButtons &saved) {
+WebPages loadPages() {
+    return findPages(readFile("/data/vicetuner/config.txt").value_or(""));
+}
+
+Note loadNote(const std::string &text, bool isBodyMenuOn, const SavedButtons &saved, const WebPages &pages) {
     Note note = liveList(text, isBodyMenuOn, [](std::string_view what) { return isOnConsole(what, files::mods); });
     applySaved(note, saved);
+    addPages(note, text, pages);
     log("list: ", note.count, " lines on the note");
     if (!saved.replay.empty()) {
         log("list: GTA Replay is set to ", saved.replay);
@@ -110,12 +116,13 @@ std::optional<LoadedCore> inject(Game &game, const Note &note, const Slots &sett
 
 /* Until the game closes: saves what the core logs, gives it the list again when that changed, and does what the body menu
  * asks for. */
-void stayWith(const Game &game, const LoadedCore &core, std::string text, SavedButtons saved) {
+void stayWith(const Game &game, const LoadedCore &core, std::string text, SavedButtons saved, WebPages pages) {
     using namespace std::chrono_literals;
     using Clock = std::chrono::steady_clock;
     using Line = std::array<char, SharedBlock::logLineSize>;
     constexpr uint32_t lineCount = SharedBlock::logLineCount;
     constexpr int secondsBetweenLooks = 3;
+    constexpr int secondsBetweenKnocks = 10;
     constexpr int secondsToStart = 20;
     uint32_t logSeen = 0;
     Settling settling(quietNeeded());
@@ -150,12 +157,14 @@ void stayWith(const Game &game, const LoadedCore &core, std::string text, SavedB
         const bool isTimeToLook = second % secondsBetweenLooks == 0;
         std::string next = isTimeToLook ? loadText() : text;
         SavedButtons nextSaved = isTimeToLook ? loadSaved() : saved;
+        WebPages nextPages = second % secondsBetweenKnocks == 0 ? loadPages() : pages;
         /* GTA Sliders is on the list only while its menu is on. */
-        if (next != text || !(nextSaved == saved) || body.isOn() != hadBody) {
+        if (next != text || !(nextSaved == saved) || !(nextPages == pages) || body.isOn() != hadBody) {
             text = std::move(next);
             saved = std::move(nextSaved);
+            pages = std::move(nextPages);
             hadBody = body.isOn();
-            core.block->setNote(loadNote(text, hadBody, saved));
+            core.block->setNote(loadNote(text, hadBody, saved, pages));
         }
     }
     log("the game closed");
@@ -183,10 +192,11 @@ int main() {
             }
             const std::string text = loadText();
             const SavedButtons saved = loadSaved();
-            const Note note = loadNote(text, false, saved); /* stayWith asks GTA Sliders */
+            const WebPages pages = loadPages();
+            const Note note = loadNote(text, false, saved, pages); /* stayWith asks GTA Sliders */
             if (const std::optional<LoadedCore> core = inject(game, note, *settled)) {
                 notify("Ready. Hold L1 to see your mods' buttons.");
-                stayWith(game, *core, text, saved);
+                stayWith(game, *core, text, saved, pages);
                 break;
             }
             if (game.process.isGone()) {

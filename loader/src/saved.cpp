@@ -234,6 +234,10 @@ bool operator==(const SavedButtons &a, const SavedButtons &b) {
            });
 }
 
+std::optional<int32_t> iniNumber(std::string_view text, std::string_view key) {
+    return numberOf(valueOf(text, key));
+}
+
 SavedButtons readSaved(const ReadFile &read) {
     SavedButtons saved;
     saved.replay = replayButtons(read(replayFile));
